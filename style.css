@@ -582,6 +582,10 @@ td {
 
 /* BUDGET */
 
+#budgetForm > .primary-btn {
+    margin-top: 14px;
+}
+
 .budget-panel {
     margin-top: 20px;
 }
