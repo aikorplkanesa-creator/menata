@@ -919,5 +919,52 @@ function renderAll() {
     if (adminAuthenticated) renderAdmin();
 }
 
+function showAccessBlocked() {
+    if (document.getElementById("accessBlockedOverlay")) return;
+
+    const overlay = document.createElement("div");
+    overlay.id = "accessBlockedOverlay";
+    overlay.className = "access-block-overlay";
+    overlay.setAttribute("role", "alertdialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "accessBlockedTitle");
+    overlay.innerHTML = `
+        <div class="access-block-card">
+            <h2 id="accessBlockedTitle">Akses diblokir</h2>
+            <p>Akses ke situs ini diblokir oleh administrator.</p>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+}
+
+function clearAccessBlocked() {
+    document.getElementById("accessBlockedOverlay")?.remove();
+}
+
+async function checkAccessStatus() {
+    try {
+        const response = await fetch("/api/access", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "application/json" }
+        });
+
+        if (response.status === 403) {
+            showAccessBlocked();
+        } else if (response.ok) {
+            clearAccessBlocked();
+        }
+    } catch {
+        // Keep the current page state if a temporary network issue prevents the check.
+    }
+}
+
+function startAccessMonitor() {
+    checkAccessStatus();
+    window.setInterval(checkAccessStatus, 5000);
+}
+
 renderAll();
 openPageFromURL();
+startAccessMonitor();
