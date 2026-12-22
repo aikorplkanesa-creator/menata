@@ -13,6 +13,7 @@ const scrypt = promisify(scryptCallback);
 const BAN_HASH = "pkl:ip-bans";
 const PIN_HASH = "pkl:admin-pin";
 const SESSION_SECONDS = 8 * 60 * 60;
+const MAX_TEMP_BAN_MS = 10 * 365 * 24 * 60 * 60 * 1000;
 
 function send(res, status, data) {
     res.statusCode = status;
@@ -197,9 +198,19 @@ export default async function handler(req, res) {
                 return send(res, 400, { error: "Jenis blokir tidak valid." });
             }
 
-            const hours = Number(body.hours);
-            if (type === "temporary" && (!Number.isFinite(hours) || hours < 1 || hours > 87600)) {
-                return send(res, 400, { error: "Durasi sementara harus di antara 1 jam dan 10 tahun." });
+            const duration = Number(body.duration ?? body.hours);
+            const unit = body.unit || "hours";
+            const unitMs = {
+                minutes: 60 * 1000,
+                hours: 60 * 60 * 1000,
+                days: 24 * 60 * 60 * 1000
+            }[unit];
+            const durationMs = duration * unitMs;
+            if (type === "temporary" && (
+                !Number.isSafeInteger(duration) || duration < 1 || !unitMs ||
+                !Number.isSafeInteger(durationMs) || durationMs > MAX_TEMP_BAN_MS
+            )) {
+                return send(res, 400, { error: "Durasi sementara harus bilangan bulat minimal 1 menit dan maksimal 10 tahun." });
             }
 
             const oldRaw = await redisCommand("HGET", BAN_HASH, ip);
@@ -219,7 +230,9 @@ export default async function handler(req, res) {
                 type,
                 reason: reason || "Tidak disebutkan",
                 createdAt: new Date().toISOString(),
-                expiresAt: type === "temporary" ? Date.now() + hours * 60 * 60 * 1000 : null,
+                duration: type === "temporary" ? duration : null,
+                durationUnit: type === "temporary" ? unit : null,
+                expiresAt: type === "temporary" ? Date.now() + durationMs : null,
                 status: "active"
             };
             await redisCommand("HSET", BAN_HASH, ip, JSON.stringify(record));

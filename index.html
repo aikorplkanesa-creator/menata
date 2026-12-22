@@ -543,9 +543,16 @@
                                 </div>
 
                                 <div class="form-group" id="banDurationGroup">
-                                    <label>Durasi (Jam, Maks. 10 Tahun)</label>
-                                    <input type="number" id="banDuration"
-                                        min="1" max="87600" step="1" value="24">
+                                    <label for="banDuration">Durasi Sementara (maks. 10 tahun)</label>
+                                    <div class="duration-controls">
+                                        <input type="number" id="banDuration"
+                                            min="1" max="87600" step="1" value="24">
+                                        <select id="banDurationUnit" aria-label="Satuan durasi blokir">
+                                            <option value="minutes">Menit</option>
+                                            <option value="hours" selected>Jam</option>
+                                            <option value="days">Hari</option>
+                                        </select>
+                                    </div>
                                 </div>
 
                                 <div class="form-group">

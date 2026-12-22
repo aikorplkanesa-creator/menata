@@ -26,4 +26,4 @@ PIN dapat diganti dari panel admin. PIN baru disimpan sebagai hash di Redis.
 
 Gunakan `vercel dev` agar fungsi API dan middleware ikut berjalan. Masukkan variabel Redis, `ADMIN_PIN`, dan `ADMIN_SESSION_SECRET` ke `.env.local` atau tarik environment Development dari Vercel. Jangan commit `.env.local`.
 
-Blokir sementara menerima durasi 1 jam sampai 10 tahun. Blokir permanen aktif sampai admin mencabutnya. Middleware memeriksa IP pada setiap request sebelum halaman atau aset dikirim.
+Blokir sementara menerima durasi dalam menit, jam, atau hari, minimal 1 menit sampai maksimal 10 tahun. Blokir permanen aktif sampai admin mencabutnya. Middleware memeriksa IP pada setiap request sebelum halaman atau aset dikirim.

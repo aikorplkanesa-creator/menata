@@ -734,13 +734,23 @@ document.getElementById("adminLoginForm").addEventListener("submit", async event
     }
 });
 
-document.getElementById("banType").addEventListener("change", event => {
-    document.getElementById("banDurationGroup").style.display =
-        event.target.value === "temporary" ? "flex" : "none";
-});
+const banType = document.getElementById("banType");
+const banDurationGroup = document.getElementById("banDurationGroup");
+const banDuration = document.getElementById("banDuration");
+const banDurationUnit = document.getElementById("banDurationUnit");
+const maxBanDuration = { minutes: 5256000, hours: 87600, days: 3650 };
 
-document.getElementById("banDurationGroup").style.display =
-    document.getElementById("banType").value === "temporary" ? "flex" : "none";
+function syncBanDurationControls() {
+    banDurationGroup.style.display = banType.value === "temporary" ? "flex" : "none";
+
+    const max = maxBanDuration[banDurationUnit.value] || maxBanDuration.hours;
+    banDuration.max = String(max);
+    if (Number(banDuration.value) > max) banDuration.value = String(max);
+}
+
+banType.addEventListener("change", syncBanDurationControls);
+banDurationUnit.addEventListener("change", syncBanDurationControls);
+syncBanDurationControls();
 
 document.getElementById("banForm").addEventListener("submit", async event => {
     event.preventDefault();
@@ -751,13 +761,14 @@ document.getElementById("banForm").addEventListener("submit", async event => {
     const type = document.getElementById("banType").value;
     const reason = document.getElementById("banReason").value.trim();
 
-    const hours = Number(document.getElementById("banDuration").value);
+    const duration = Number(banDuration.value);
+    const unit = banDurationUnit.value;
     try {
         const result = await callAdminAPI("POST", {
-            action: "ban", ip, type, reason, hours
+            action: "ban", ip, type, reason, duration, unit
         });
         event.target.reset();
-        document.getElementById("banDurationGroup").style.display = "flex";
+        syncBanDurationControls();
         renderAdmin(result.bans);
         notify("IP berhasil diblokir.");
     } catch (error) {
