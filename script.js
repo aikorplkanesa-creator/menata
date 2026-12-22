@@ -814,10 +814,11 @@ async function renderAdmin(bans, visitors) {
         ? visitors.map(visitor => `
             <tr>
                 <td>${escapeHTML(visitor.ip)}</td>
-                <td>${new Date(Number(visitor.lastSeen)).toLocaleString("id-ID")}</td>
+                <td>${escapeHTML(`${visitor.device} · ${visitor.browser}`)}</td>
+                <td>${formatVisitorTime(visitor.lastSeen)}</td>
             </tr>
         `).join("")
-        : `<tr><td colspan="2" class="empty">Belum ada pengunjung yang tercatat dalam 15 menit terakhir.</td></tr>`;
+        : `<tr><td colspan="3" class="empty">Belum ada pengunjung yang tercatat dalam 15 menit terakhir.</td></tr>`;
 
     document.getElementById("banTable").innerHTML = bans.length
         ? bans.map(item => `
@@ -840,6 +841,17 @@ async function renderAdmin(bans, visitors) {
         `).join("")
         : `<tr><td colspan="5" class="empty">Belum ada IP terblokir.</td></tr>`;
 
+}
+
+function formatVisitorTime(timestamp) {
+    const lastSeen = Number(timestamp);
+    if (!Number.isFinite(lastSeen)) return "Waktu tidak diketahui";
+
+    const elapsedSeconds = Math.max(0, Math.floor((Date.now() - lastSeen) / 1000));
+    if (elapsedSeconds < 60) return "Baru saja";
+
+    const minutes = Math.floor(elapsedSeconds / 60);
+    return `${minutes} menit yang lalu`;
 }
 
 document.getElementById("refreshVisitors").addEventListener("click", async () => {

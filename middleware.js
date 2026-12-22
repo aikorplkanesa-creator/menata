@@ -6,6 +6,7 @@ export const config = { runtime: "nodejs" };
 
 const RECENT_VISITORS_KEY = "pkl:recent-visitors";
 const VISITOR_WINDOW_MS = 15 * 60 * 1000;
+const VISITOR_METADATA_TTL_SECONDS = 15 * 60;
 
 function visitorIP(request) {
     const forwarded = request.headers.get("x-forwarded-for");
@@ -35,7 +36,27 @@ function shouldTrackVisitor(request) {
         !pathname.startsWith("/_");
 }
 
-async function trackVisitor(ip) {
+function visitorDevice(request) {
+    const userAgent = (request.headers.get("user-agent") || "").toLowerCase();
+    const isTablet = /ipad|tablet|playbook|silk/.test(userAgent) ||
+        (/android/.test(userAgent) && !/mobile/.test(userAgent));
+    const isPhone = !isTablet && /mobi|iphone|ipod|android/.test(userAgent);
+
+    let browser = "Lainnya";
+    if (/samsungbrowser/.test(userAgent)) browser = "Samsung Internet";
+    else if (/edg\//.test(userAgent)) browser = "Edge";
+    else if (/opr\//.test(userAgent)) browser = "Opera";
+    else if (/firefox|fxios/.test(userAgent)) browser = "Firefox";
+    else if (/crios|chrome/.test(userAgent)) browser = "Chrome";
+    else if (/safari/.test(userAgent)) browser = "Safari";
+
+    return {
+        device: isTablet ? "Tablet" : isPhone ? "Ponsel" : "Komputer",
+        browser
+    };
+}
+
+async function trackVisitor(ip, request) {
     const now = Date.now();
     await redisCommand("ZADD", RECENT_VISITORS_KEY, String(now), ip);
     await redisCommand(
@@ -45,6 +66,13 @@ async function trackVisitor(ip) {
         String(now - VISITOR_WINDOW_MS)
     );
     await redisCommand("EXPIRE", RECENT_VISITORS_KEY, String(VISITOR_WINDOW_MS / 1000));
+    await redisCommand(
+        "SET",
+        `pkl:visitor-device:${ip}`,
+        JSON.stringify(visitorDevice(request)),
+        "EX",
+        String(VISITOR_METADATA_TTL_SECONDS)
+    );
 }
 
 export default async function middleware(request) {
@@ -78,7 +106,7 @@ export default async function middleware(request) {
             }
         }
 
-        if (shouldTrackVisitor(request)) await trackVisitor(ip);
+        if (shouldTrackVisitor(request)) await trackVisitor(ip, request);
         return next();
     } catch {
         return unavailable();

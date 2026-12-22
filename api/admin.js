@@ -140,13 +140,37 @@ async function listVisitors() {
     const result = await redisCommand("ZREVRANGE", RECENT_VISITORS_KEY, "0", "99", "WITHSCORES");
     if (!Array.isArray(result)) return [];
 
-    const visitors = [];
+    const entries = [];
     for (let index = 0; index + 1 < result.length; index += 2) {
         const ip = normalizeIP(result[index]);
         const lastSeen = Number(result[index + 1]);
         if (ip && Number.isSafeInteger(lastSeen) && lastSeen > cutoff) {
-            visitors.push({ ip, lastSeen });
+            entries.push({ ip, lastSeen });
         }
+    }
+
+    if (!entries.length) return [];
+
+    const deviceValues = await redisCommand(
+        "MGET",
+        ...entries.map(visitor => `pkl:visitor-device:${visitor.ip}`)
+    );
+
+    const visitors = [];
+    for (const [index, visitor] of entries.entries()) {
+        let device = { device: "Tidak diketahui", browser: "Tidak diketahui" };
+        try {
+            const parsed = JSON.parse(deviceValues?.[index] || "null");
+            if (parsed && typeof parsed === "object") {
+                device = {
+                    device: String(parsed.device || "Tidak diketahui"),
+                    browser: String(parsed.browser || "Tidak diketahui")
+                };
+            }
+        } catch {
+            // The visitor may have been recorded before device data was available.
+        }
+        visitors.push({ ...visitor, ...device });
     }
     return visitors;
 }
