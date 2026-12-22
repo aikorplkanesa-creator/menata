@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,521 +10,181 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="script.js" defer></script>
 </head>
+
 <body>
 
-<div class="app">
+    <div class="app">
 
-    <aside class="sidebar" id="sidebar">
-        <div class="brand">
-            <div class="brand-icon">P</div>
-            <div>
-                <h2>PKL Manager</h2>
-                <small>Management System</small>
-            </div>
-        </div>
-
-        <div class="nav-label">MENU UTAMA</div>
-
-        <nav>
-            <button class="nav-item active" data-page="dashboard">▦ Dashboard</button>
-            <button class="nav-item" data-page="transaksi">↕ Pengeluaran</button>
-            <button class="nav-item" data-page="anggaran">◉ Anggaran</button>
-            <button class="nav-item" data-page="pkl">▣ Informasi PKL</button>
-            <button class="nav-item" data-page="laporan">▤ Laporan</button>
-        </nav>
-
-        <div class="nav-label">PENGATURAN</div>
-
-        <nav>
-            <button class="nav-item" id="themeButton">
-                <span id="themeIcon">☾</span> Mode Tampilan
-            </button>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <div class="profile-mini">
-                <div class="avatar">PK</div>
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brand-icon">P</div>
                 <div>
-                    <strong>Peserta PKL</strong>
-                    <small>Student Account</small>
-                </div>
-            </div>
-        </div>
-    </aside>
-
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
-
-    <main class="main">
-
-        <header class="topbar">
-            <div class="top-left">
-                <button class="menu-toggle" id="menuToggle" type="button"
-                    aria-label="Buka atau tutup menu" aria-controls="sidebar"
-                    aria-expanded="false">☰</button>
-                <div>
-                    <h2 id="pageTitle">Dashboard</h2>
-                    <small id="currentDate"></small>
+                    <h2>PKL Manager</h2>
+                    <small>Management System</small>
                 </div>
             </div>
 
-            <div class="top-actions">
-                <span class="status-online">
-                    <i></i> Sistem Aktif
-                </span>
-                <button class="icon-button" id="topTheme">☾</button>
+            <div class="nav-label">MENU UTAMA</div>
+
+            <nav>
+                <button class="nav-item active" data-page="dashboard">▦ Dashboard</button>
+                <button class="nav-item" data-page="transaksi">↕ Pengeluaran</button>
+                <button class="nav-item" data-page="anggaran">◉ Anggaran</button>
+                <button class="nav-item" data-page="pkl">▣ Informasi PKL</button>
+                <button class="nav-item" data-page="laporan">▤ Laporan</button>
+            </nav>
+
+            <div class="nav-label">PENGATURAN</div>
+
+            <nav>
+                <button class="nav-item" id="themeButton">
+                    <span id="themeIcon">☾</span> Mode Tampilan
+                </button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="profile-mini">
+                    <div class="avatar">PK</div>
+                    <div>
+                        <strong>Peserta PKL</strong>
+                        <small>Student Account</small>
+                    </div>
+                </div>
             </div>
-        </header>
+        </aside>
 
-        <div class="content">
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-            <!-- DASHBOARD -->
-            <section class="page active" id="dashboard">
+        <main class="main">
 
-                <div class="welcome">
+            <header class="topbar">
+                <div class="top-left">
+                    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Buka atau tutup menu"
+                        aria-controls="sidebar" aria-expanded="false">☰</button>
                     <div>
-                        <p class="eyebrow">PKL MANAGEMENT</p>
-                        <h1>Selamat datang! 👋</h1>
-                        <p>Kelola keuangan dan aktivitas PKL kamu di sini.</p>
-                    </div>
-                    <button class="primary-btn" onclick="showPage('transaksi')">
-                        + Tambah Pengeluaran
-                    </button>
-                </div>
-
-                <div class="stats-grid">
-                    <div class="stat-card">
-                        <div class="stat-top">
-                            <span>Total Anggaran</span>
-                            <span class="stat-icon blue">◉</span>
-                        </div>
-                        <h2 id="totalBudget">Rp0</h2>
-                        <small>Anggaran yang ditentukan</small>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-top">
-                            <span>Total Pengeluaran</span>
-                            <span class="stat-icon red">↘</span>
-                        </div>
-                        <h2 id="totalExpense">Rp0</h2>
-                        <small>Seluruh transaksi tercatat</small>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-top">
-                            <span>Sisa Anggaran</span>
-                            <span class="stat-icon green">↗</span>
-                        </div>
-                        <h2 id="remainingBudget">Rp0</h2>
-                        <small>Anggaran dikurangi pengeluaran</small>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-top">
-                            <span>Transaksi</span>
-                            <span class="stat-icon purple">▤</span>
-                        </div>
-                        <h2 id="totalTransactions">0</h2>
-                        <small>Jumlah catatan transaksi</small>
+                        <h2 id="pageTitle">Dashboard</h2>
+                        <small id="currentDate"></small>
                     </div>
                 </div>
 
-                <div class="dashboard-grid">
-
-                    <div class="panel chart-panel">
-                        <div class="panel-heading">
-                            <div>
-                                <h3>Grafik Keuangan</h3>
-                                <p>Perkembangan pengeluaran harian</p>
-                            </div>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="financeChart"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="panel">
-                        <div class="panel-heading">
-                            <div>
-                                <h3>Informasi PKL</h3>
-                                <p>Ringkasan kegiatan PKL</p>
-                            </div>
-                        </div>
-
-                        <div class="pkl-info">
-                            <div class="info-row">
-                                <span>Tempat PKL</span>
-                                <strong id="dashCompany">Belum diatur</strong>
-                            </div>
-                            <div class="info-row">
-                                <span>Lokasi</span>
-                                <strong id="dashLocation">Belum diatur</strong>
-                            </div>
-                            <div class="info-row">
-                                <span>Tanggal mulai</span>
-                                <strong id="dashStart">-</strong>
-                            </div>
-                            <div class="info-row">
-                                <span>Tanggal selesai</span>
-                                <strong id="dashEnd">-</strong>
-                            </div>
-                            <div class="info-row">
-                                <span>Durasi PKL</span>
-                                <strong id="dashDuration">0 hari</strong>
-                            </div>
-                        </div>
-                    </div>
-
+                <div class="top-actions">
+                    <span class="status-online">
+                        <i></i> Sistem Aktif
+                    </span>
+                    <button class="icon-button" id="topTheme">☾</button>
                 </div>
+            </header>
 
-                <div class="panel recent-panel">
-                    <div class="panel-heading">
+            <div class="content">
+
+                <!-- DASHBOARD -->
+                <section class="page active" id="dashboard">
+
+                    <div class="welcome">
                         <div>
-                            <h3>Transaksi Terbaru</h3>
-                            <p>Catatan pengeluaran terakhir</p>
+                            <p class="eyebrow">PKL MANAGEMENT</p>
+                            <h1>Selamat datang! 👋</h1>
+                            <p>Kelola keuangan dan aktivitas PKL kamu di sini.</p>
                         </div>
-                        <button class="secondary-btn" onclick="showPage('transaksi')">
-                            Lihat Semua
+                        <button class="primary-btn" onclick="showPage('transaksi')">
+                            + Tambah Pengeluaran
                         </button>
                     </div>
-
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Tanggal</th>
-                                    <th>Keterangan</th>
-                                    <th>Kategori</th>
-                                    <th>Nominal</th>
-                                </tr>
-                            </thead>
-                            <tbody id="recentTable"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-            </section>
-
-            <!-- PENGELUARAN -->
-            <section class="page" id="transaksi">
-
-                <div class="section-heading">
-                    <div>
-                        <h1>Pengeluaran</h1>
-                        <p>Catat dan kelola pengeluaran selama PKL.</p>
-                    </div>
-                </div>
-
-                <div class="panel form-panel">
-                    <h3>Tambah Pengeluaran</h3>
-
-                    <form id="expenseForm">
-                        <div class="form-grid">
-
-                            <div class="form-group">
-                                <label>Keterangan</label>
-                                <input id="description" type="text"
-                                    placeholder="Contoh: Membeli makan" required>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Nominal (Rp)</label>
-                                <input id="amount" type="number" min="1"
-                                    placeholder="Contoh: 15000" required>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Kategori</label>
-                                <select id="category" required>
-                                    <option value="Makan">Makan</option>
-                                    <option value="Transportasi">Transportasi</option>
-                                    <option value="Kebutuhan PKL">Kebutuhan PKL</option>
-                                    <option value="Internet">Internet</option>
-                                    <option value="Lainnya">Lainnya</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Tanggal</label>
-                                <input id="expenseDate" type="date" required>
-                            </div>
-
-                        </div>
-
-                        <button class="primary-btn" type="submit">
-                            + Simpan Pengeluaran
-                        </button>
-                    </form>
-                </div>
-
-                <div class="panel">
-                    <div class="panel-heading">
-                        <div>
-                            <h3>Riwayat Pengeluaran</h3>
-                            <p>Semua transaksi yang tersimpan.</p>
-                        </div>
-                        <button class="danger-btn" id="clearTransactions">
-                            Hapus Semua
-                        </button>
-                    </div>
-
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Tanggal</th>
-                                    <th>Keterangan</th>
-                                    <th>Kategori</th>
-                                    <th>Nominal</th>
-                                    <th>Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="expenseTable"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-            </section>
-
-            <!-- ANGGARAN -->
-            <section class="page" id="anggaran">
-
-                <div class="section-heading">
-                    <div>
-                        <h1>Pengaturan Anggaran</h1>
-                        <p>Tentukan batas anggaran selama menjalani PKL.</p>
-                    </div>
-                </div>
-
-                <div class="panel form-panel">
-                    <h3>Atur Anggaran</h3>
-
-                    <form id="budgetForm">
-                        <div class="form-group">
-                            <label>Total Anggaran (Rp)</label>
-                            <input type="number" id="budgetInput" min="0"
-                                placeholder="Contoh: 1000000" required>
-                        </div>
-                        <button class="primary-btn" type="submit">
-                            Simpan Anggaran
-                        </button>
-                    </form>
-                </div>
-
-                <div class="panel budget-panel">
-                    <h3>Ringkasan Anggaran</h3>
-
-                    <div class="budget-numbers">
-                        <div>
-                            <small>Total Anggaran</small>
-                            <h2 id="budgetSummary">Rp0</h2>
-                        </div>
-                        <div>
-                            <small>Sudah Digunakan</small>
-                            <h2 id="usedSummary">Rp0</h2>
-                        </div>
-                    </div>
-
-                    <div class="progress-track">
-                        <div class="progress-fill" id="budgetProgress"></div>
-                    </div>
-
-                    <div class="progress-info">
-                        <span id="budgetPercentage">0% digunakan</span>
-                        <strong id="budgetRemaining">Sisa Rp0</strong>
-                    </div>
-
-                    <p class="budget-warning" id="budgetWarning"></p>
-                </div>
-
-            </section>
-
-            <!-- INFORMASI PKL -->
-            <section class="page" id="pkl">
-
-                <div class="section-heading">
-                    <div>
-                        <h1>Informasi PKL</h1>
-                        <p>Atur informasi tempat dan waktu PKL.</p>
-                    </div>
-                </div>
-
-                <div class="panel form-panel">
-                    <h3>Data PKL</h3>
-
-                    <form id="pklForm">
-                        <div class="form-grid">
-
-                            <div class="form-group">
-                                <label>Nama Peserta</label>
-                                <input id="studentName" placeholder="Nama lengkap">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Nama Perusahaan</label>
-                                <input id="companyName" placeholder="Nama tempat PKL">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Lokasi PKL</label>
-                                <input id="location" placeholder="Alamat tempat PKL">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Tanggal Mulai</label>
-                                <input type="date" id="startDate">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Tanggal Selesai</label>
-                                <input type="date" id="endDate">
-                            </div>
-
-                        </div>
-
-                        <button type="submit" class="primary-btn">
-                            Simpan Informasi
-                        </button>
-                    </form>
-                </div>
-
-                <div class="panel">
-                    <h3>Perkembangan PKL</h3>
-
-                    <div class="duration-card">
-                        <div>
-                            <small>Durasi Keseluruhan</small>
-                            <h1 id="durationTotal">0 Hari</h1>
-                        </div>
-                        <div>
-                            <small>Hari Berjalan</small>
-                            <h1 id="durationPassed">0 Hari</h1>
-                        </div>
-                        <div>
-                            <small>Sisa Hari</small>
-                            <h1 id="durationRemaining">0 Hari</h1>
-                        </div>
-                    </div>
-
-                    <div class="progress-track">
-                        <div class="progress-fill" id="pklProgress"></div>
-                    </div>
-
-                    <p id="pklProgressText">Belum ada informasi PKL.</p>
-
-                    <button class="secondary-btn" id="openLocation">
-                        Buka Lokasi di Google Maps
-                    </button>
-                </div>
-
-            </section>
-
-            <!-- LAPORAN -->
-            <section class="page" id="laporan">
-
-                <div class="section-heading">
-                    <div>
-                        <h1>Laporan Keuangan</h1>
-                        <p>Kelola, cetak, dan simpan laporan PKL.</p>
-                    </div>
-                </div>
-
-                <div class="stats-grid">
-                    <div class="stat-card">
-                        <small>Total Pengeluaran</small>
-                        <h2 id="reportExpense">Rp0</h2>
-                    </div>
-                    <div class="stat-card">
-                        <small>Jumlah Transaksi</small>
-                        <h2 id="reportCount">0</h2>
-                    </div>
-                </div>
-
-                <div class="panel">
-                    <h3>File Manager</h3>
-                    <p class="muted">
-                        Simpan data laporan ke perangkat atau pulihkan dari file cadangan.
-                    </p>
-
-                    <div class="file-actions">
-                        <button class="primary-btn" id="exportJSON">
-                            Simpan Backup JSON
-                        </button>
-                        <button class="secondary-btn" id="exportCSV">
-                            Ekspor CSV
-                        </button>
-                        <button class="secondary-btn" id="importButton">
-                            Import Backup
-                        </button>
-                        <button class="secondary-btn" id="printReport">
-                            Cetak Laporan
-                        </button>
-                        <input type="file" id="importFile"
-                            accept=".json,application/json" hidden>
-                    </div>
-                </div>
-
-                <div class="panel">
-                    <h3>Pratinjau Laporan</h3>
-                    <div id="printArea">
-                        <div id="reportPreview"></div>
-                    </div>
-                </div>
-
-            </section>
-
-            <!-- ADMIN: TIDAK DITAMPILKAN DI MENU SIDEBAR -->
-            <section class="page" id="admin">
-
-                <div class="section-heading">
-                    <div>
-                        <h1>Admin Control Panel</h1>
-                        <p>Pengelolaan akses dan keamanan sistem.</p>
-                    </div>
-                </div>
-
-                <div id="adminLogin" class="panel admin-login">
-                    <div class="admin-lock">♙</div>
-                    <h2>Administrator Login</h2>
-                    <p>Masukkan PIN administrator untuk melanjutkan.</p>
-
-                    <form id="adminLoginForm">
-                        <div class="form-group">
-                            <label>PIN Admin</label>
-                            <input type="password" id="adminPin"
-                                placeholder="Masukkan PIN" required>
-                        </div>
-                        <button class="primary-btn" type="submit">
-                            Masuk Admin
-                        </button>
-                    </form>
-                </div>
-
-                <div id="adminDashboard" hidden>
 
                     <div class="stats-grid">
                         <div class="stat-card">
-                            <small>Status Admin</small>
-                            <h2 class="admin-active">Aktif</h2>
+                            <div class="stat-top">
+                                <span>Total Anggaran</span>
+                                <span class="stat-icon blue">◉</span>
+                            </div>
+                            <h2 id="totalBudget">Rp0</h2>
+                            <small>Anggaran yang ditentukan</small>
                         </div>
+
                         <div class="stat-card">
-                            <small>Total Data Blokir</small>
-                            <h2 id="totalBans">0</h2>
+                            <div class="stat-top">
+                                <span>Total Pengeluaran</span>
+                                <span class="stat-icon red">↘</span>
+                            </div>
+                            <h2 id="totalExpense">Rp0</h2>
+                            <small>Seluruh transaksi tercatat</small>
                         </div>
+
                         <div class="stat-card">
-                            <small>Blokir Aktif</small>
-                            <h2 id="activeBans">0</h2>
+                            <div class="stat-top">
+                                <span>Sisa Anggaran</span>
+                                <span class="stat-icon green">↗</span>
+                            </div>
+                            <h2 id="remainingBudget">Rp0</h2>
+                            <small>Anggaran dikurangi pengeluaran</small>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-top">
+                                <span>Transaksi</span>
+                                <span class="stat-icon purple">▤</span>
+                            </div>
+                            <h2 id="totalTransactions">0</h2>
+                            <small>Jumlah catatan transaksi</small>
                         </div>
                     </div>
 
-                    <div class="panel">
+                    <div class="dashboard-grid">
+
+                        <div class="panel chart-panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h3>Grafik Keuangan</h3>
+                                    <p>Perkembangan pengeluaran harian</p>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="financeChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h3>Informasi PKL</h3>
+                                    <p>Ringkasan kegiatan PKL</p>
+                                </div>
+                            </div>
+
+                            <div class="pkl-info">
+                                <div class="info-row">
+                                    <span>Tempat PKL</span>
+                                    <strong id="dashCompany">Belum diatur</strong>
+                                </div>
+                                <div class="info-row">
+                                    <span>Lokasi</span>
+                                    <strong id="dashLocation">Belum diatur</strong>
+                                </div>
+                                <div class="info-row">
+                                    <span>Tanggal mulai</span>
+                                    <strong id="dashStart">-</strong>
+                                </div>
+                                <div class="info-row">
+                                    <span>Tanggal selesai</span>
+                                    <strong id="dashEnd">-</strong>
+                                </div>
+                                <div class="info-row">
+                                    <span>Durasi PKL</span>
+                                    <strong id="dashDuration">0 hari</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="panel recent-panel">
                         <div class="panel-heading">
                             <div>
-                                <h3>Pengunjung 15 Menit Terakhir</h3>
-                                <p>Perangkat dan browser diperkirakan dari informasi browser, jadi labelnya bisa kurang tepat.</p>
+                                <h3>Transaksi Terbaru</h3>
+                                <p>Catatan pengeluaran terakhir</p>
                             </div>
-                            <button class="primary-btn" id="refreshVisitors" type="button">
-                                Perbarui
+                            <button class="secondary-btn" onclick="showPage('transaksi')">
+                                Lihat Semua
                             </button>
                         </div>
 
@@ -532,130 +192,468 @@
                             <table>
                                 <thead>
                                     <tr>
-                                        <th>Alamat IP</th>
-                                        <th>Perangkat / browser</th>
-                                        <th>Terakhir terlihat</th>
+                                        <th>Tanggal</th>
+                                        <th>Keterangan</th>
+                                        <th>Kategori</th>
+                                        <th>Nominal</th>
                                     </tr>
                                 </thead>
-                                <tbody id="visitorTable"></tbody>
+                                <tbody id="recentTable"></tbody>
                             </table>
                         </div>
                     </div>
 
-                    <div class="panel form-panel">
-                        <div class="panel-heading">
-                            <div>
-                                <h3>Manajemen Blokir IP</h3>
-                                <p>Pengunjung dari IP ini akan diblokir sampai blokir dicabut atau kedaluwarsa.</p>
-                            </div>
-                        </div>
+                </section>
 
-                        <form id="banForm">
+                <!-- PENGELUARAN -->
+                <section class="page" id="transaksi">
+
+                    <div class="section-heading">
+                        <div>
+                            <h1>Pengeluaran</h1>
+                            <p>Catat dan kelola pengeluaran selama PKL.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel form-panel">
+                        <h3>Tambah Pengeluaran</h3>
+
+                        <form id="expenseForm">
                             <div class="form-grid">
 
                                 <div class="form-group">
-                                    <label>Alamat IP</label>
-                                    <input id="banIP"
-                                        placeholder="Contoh: 192.168.1.10" required>
+                                    <label>Keterangan</label>
+                                    <input id="description" type="text" placeholder="Contoh: Membeli makan" required>
                                 </div>
 
                                 <div class="form-group">
-                                    <label>Jenis Blokir</label>
-                                    <select id="banType">
-                                        <option value="permanent">Permanen</option>
-                                        <option value="temporary">Sementara</option>
+                                    <label>Nominal (Rp)</label>
+                                    <input id="amount" type="number" min="1" placeholder="Contoh: 15000" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Kategori</label>
+                                    <select id="category" required>
+                                        <option value="Makan">Makan</option>
+                                        <option value="Transportasi">Transportasi</option>
+                                        <option value="Kebutuhan PKL">Kebutuhan PKL</option>
+                                        <option value="Internet">Internet</option>
+                                        <option>
+                                            Bayar Kost
+                                        </option>
+                                        <option value="Lainnya">Lainnya</option>
                                     </select>
                                 </div>
 
-                                <div class="form-group" id="banDurationGroup">
-                                    <label for="banDuration">Durasi Sementara (maks. 10 tahun)</label>
-                                    <div class="duration-controls">
-                                        <input type="number" id="banDuration"
-                                            min="1" max="87600" step="1" value="24">
-                                        <select id="banDurationUnit" aria-label="Satuan durasi blokir">
-                                            <option value="minutes">Menit</option>
-                                            <option value="hours" selected>Jam</option>
-                                            <option value="days">Hari</option>
-                                        </select>
-                                    </div>
-                                </div>
-
                                 <div class="form-group">
-                                    <label>Alasan Blokir</label>
-                                    <input id="banReason"
-                                        placeholder="Alasan pemblokiran">
+                                    <label>Tanggal</label>
+                                    <input id="expenseDate" type="date" required>
                                 </div>
 
                             </div>
 
-                            <button class="danger-btn" type="submit">
-                                Blokir IP
+                            <button class="primary-btn" type="submit">
+                                + Simpan Pengeluaran
                             </button>
                         </form>
                     </div>
 
                     <div class="panel">
                         <div class="panel-heading">
-                            <h3>Daftar IP Terblokir</h3>
+                            <div>
+                                <h3>Riwayat Pengeluaran</h3>
+                                <p>Semua transaksi yang tersimpan.</p>
+                            </div>
+                            <button class="danger-btn" id="clearTransactions">
+                                Hapus Semua
+                            </button>
                         </div>
 
                         <div class="table-wrapper">
                             <table>
                                 <thead>
                                     <tr>
-                                        <th>Alamat IP</th>
-                                        <th>Jenis</th>
-                                        <th>Alasan</th>
-                                        <th>Kedaluwarsa</th>
+                                        <th>Tanggal</th>
+                                        <th>Keterangan</th>
+                                        <th>Kategori</th>
+                                        <th>Nominal</th>
                                         <th>Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody id="banTable"></tbody>
+                                <tbody id="expenseTable"></tbody>
                             </table>
                         </div>
                     </div>
 
+                </section>
+
+                <!-- ANGGARAN -->
+                <section class="page" id="anggaran">
+
+                    <div class="section-heading">
+                        <div>
+                            <h1>Pengaturan Anggaran</h1>
+                            <p>Tentukan batas anggaran selama menjalani PKL.</p>
+                        </div>
+                    </div>
+
                     <div class="panel form-panel">
-                        <h3>Keamanan Admin</h3>
-                        <p class="muted">Ganti PIN administrator.</p>
+                        <h3>Atur Anggaran</h3>
 
-                        <form id="changePinForm">
-                            <div class="form-grid">
-                                <div class="form-group">
-                                    <label>PIN Lama</label>
-                                    <input type="password" id="oldPin" required>
-                                </div>
-                                <div class="form-group">
-                                    <label>PIN Baru (Minimal 6 Karakter)</label>
-                                    <input type="password" id="newPin"
-                                        minlength="6" required>
-                                </div>
+                        <form id="budgetForm">
+                            <div class="form-group">
+                                <label>Total Anggaran (Rp)</label>
+                                <input type="number" id="budgetInput" min="0" placeholder="Contoh: 1000000" required>
                             </div>
-
                             <button class="primary-btn" type="submit">
-                                Ubah PIN
+                                Simpan Anggaran
                             </button>
                         </form>
                     </div>
 
-                    <button class="danger-btn" id="adminLogout">
-                        Keluar dari Admin
-                    </button>
+                    <div class="panel budget-panel">
+                        <h3>Ringkasan Anggaran</h3>
 
-                </div>
-            </section>
+                        <div class="budget-numbers">
+                            <div>
+                                <small>Total Anggaran</small>
+                                <h2 id="budgetSummary">Rp0</h2>
+                            </div>
+                            <div>
+                                <small>Sudah Digunakan</small>
+                                <h2 id="usedSummary">Rp0</h2>
+                            </div>
+                        </div>
 
-        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="budgetProgress"></div>
+                        </div>
 
-        <footer>
-            <p>PKL Management System © 2026 | Personal Dashboard</p>
-            <p>IP publik serta kategori perangkat dan browser dicatat sementara untuk keamanan, lalu dihapus otomatis setelah 15 menit.</p>
-        </footer>
+                        <div class="progress-info">
+                            <span id="budgetPercentage">0% digunakan</span>
+                            <strong id="budgetRemaining">Sisa Rp0</strong>
+                        </div>
 
-    </main>
-</div>
+                        <p class="budget-warning" id="budgetWarning"></p>
+                    </div>
 
-<div class="toast" id="toast"></div>
+                </section>
+
+                <!-- INFORMASI PKL -->
+                <section class="page" id="pkl">
+
+                    <div class="section-heading">
+                        <div>
+                            <h1>Informasi PKL</h1>
+                            <p>Atur informasi tempat dan waktu PKL.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel form-panel">
+                        <h3>Data PKL</h3>
+
+                        <form id="pklForm">
+                            <div class="form-grid">
+
+                                <div class="form-group">
+                                    <label>Nama Peserta</label>
+                                    <input id="studentName" placeholder="Nama lengkap">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Nama Perusahaan</label>
+                                    <input id="companyName" placeholder="Nama tempat PKL">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Lokasi PKL</label>
+                                    <input id="location" placeholder="Alamat tempat PKL">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Tanggal Mulai</label>
+                                    <input type="date" id="startDate">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Tanggal Selesai</label>
+                                    <input type="date" id="endDate">
+                                </div>
+
+                            </div>
+
+                            <button type="submit" class="primary-btn">
+                                Simpan Informasi
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Perkembangan PKL</h3>
+
+                        <div class="duration-card">
+                            <div>
+                                <small>Durasi Keseluruhan</small>
+                                <h1 id="durationTotal">0 Hari</h1>
+                            </div>
+                            <div>
+                                <small>Hari Berjalan</small>
+                                <h1 id="durationPassed">0 Hari</h1>
+                            </div>
+                            <div>
+                                <small>Sisa Hari</small>
+                                <h1 id="durationRemaining">0 Hari</h1>
+                            </div>
+                        </div>
+
+                        <div class="progress-track">
+                            <div class="progress-fill" id="pklProgress"></div>
+                        </div>
+
+                        <p id="pklProgressText">Belum ada informasi PKL.</p>
+
+                        <button class="secondary-btn" id="openLocation">
+                            Buka Lokasi di Google Maps
+                        </button>
+                    </div>
+
+                </section>
+
+                <!-- LAPORAN -->
+                <section class="page" id="laporan">
+
+                    <div class="section-heading">
+                        <div>
+                            <h1>Laporan Keuangan</h1>
+                            <p>Kelola, cetak, dan simpan laporan PKL.</p>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <small>Total Pengeluaran</small>
+                            <h2 id="reportExpense">Rp0</h2>
+                        </div>
+                        <div class="stat-card">
+                            <small>Jumlah Transaksi</small>
+                            <h2 id="reportCount">0</h2>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <h3>File Manager</h3>
+                        <p class="muted">
+                            Simpan data laporan ke perangkat atau pulihkan dari file cadangan.
+                        </p>
+
+                        <div class="file-actions">
+                            <button class="primary-btn" id="exportJSON">
+                                Simpan Backup JSON
+                            </button>
+                            <button class="secondary-btn" id="exportCSV">
+                                Ekspor CSV
+                            </button>
+                            <button class="secondary-btn" id="importButton">
+                                Import Backup
+                            </button>
+                            <button class="secondary-btn" id="printReport">
+                                Cetak Laporan
+                            </button>
+                            <input type="file" id="importFile" accept=".json,application/json" hidden>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Pratinjau Laporan</h3>
+                        <div id="printArea">
+                            <div id="reportPreview"></div>
+                        </div>
+                    </div>
+
+                </section>
+
+                <!-- ADMIN: TIDAK DITAMPILKAN DI MENU SIDEBAR -->
+                <section class="page" id="admin">
+
+                    <div class="section-heading">
+                        <div>
+                            <h1>Admin Control Panel</h1>
+                            <p>Pengelolaan akses dan keamanan sistem.</p>
+                        </div>
+                    </div>
+
+                    <div id="adminLogin" class="panel admin-login">
+                        <div class="admin-lock">♙</div>
+                        <h2>Administrator Login</h2>
+                        <p>Masukkan PIN administrator untuk melanjutkan.</p>
+
+                        <form id="adminLoginForm">
+                            <div class="form-group">
+                                <label>PIN Admin</label>
+                                <input type="password" id="adminPin" placeholder="Masukkan PIN" required>
+                            </div>
+                            <button class="primary-btn" type="submit">
+                                Masuk Admin
+                            </button>
+                        </form>
+                    </div>
+
+                    <div id="adminDashboard" hidden>
+
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <small>Status Admin</small>
+                                <h2 class="admin-active">Aktif</h2>
+                            </div>
+                            <div class="stat-card">
+                                <small>Total Data Blokir</small>
+                                <h2 id="totalBans">0</h2>
+                            </div>
+                            <div class="stat-card">
+                                <small>Blokir Aktif</small>
+                                <h2 id="activeBans">0</h2>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h3>Pengunjung 15 Menit Terakhir</h3>
+                                    <p>Perangkat dan browser diperkirakan dari informasi browser, jadi labelnya bisa
+                                        kurang tepat.</p>
+                                </div>
+                                <button class="primary-btn" id="refreshVisitors" type="button">
+                                    Perbarui
+                                </button>
+                            </div>
+
+                            <div class="table-wrapper">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Alamat IP</th>
+                                            <th>Perangkat / browser</th>
+                                            <th>Terakhir terlihat</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="visitorTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="panel form-panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h3>Manajemen Blokir IP</h3>
+                                    <p>Pengunjung dari IP ini akan diblokir sampai blokir dicabut atau kedaluwarsa.</p>
+                                </div>
+                            </div>
+
+                            <form id="banForm">
+                                <div class="form-grid">
+
+                                    <div class="form-group">
+                                        <label>Alamat IP</label>
+                                        <input id="banIP" placeholder="Contoh: 192.168.1.10" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Jenis Blokir</label>
+                                        <select id="banType">
+                                            <option value="permanent">Permanen</option>
+                                            <option value="temporary">Sementara</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group" id="banDurationGroup">
+                                        <label for="banDuration">Durasi Sementara (maks. 10 tahun)</label>
+                                        <div class="duration-controls">
+                                            <input type="number" id="banDuration" min="1" max="87600" step="1"
+                                                value="24">
+                                            <select id="banDurationUnit" aria-label="Satuan durasi blokir">
+                                                <option value="minutes">Menit</option>
+                                                <option value="hours" selected>Jam</option>
+                                                <option value="days">Hari</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Alasan Blokir</label>
+                                        <input id="banReason" placeholder="Alasan pemblokiran">
+                                    </div>
+
+                                </div>
+
+                                <button class="danger-btn" type="submit">
+                                    Blokir IP
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-heading">
+                                <h3>Daftar IP Terblokir</h3>
+                            </div>
+
+                            <div class="table-wrapper">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Alamat IP</th>
+                                            <th>Jenis</th>
+                                            <th>Alasan</th>
+                                            <th>Kedaluwarsa</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="banTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="panel form-panel">
+                            <h3>Keamanan Admin</h3>
+                            <p class="muted">Ganti PIN administrator.</p>
+
+                            <form id="changePinForm">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>PIN Lama</label>
+                                        <input type="password" id="oldPin" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>PIN Baru (Minimal 6 Karakter)</label>
+                                        <input type="password" id="newPin" minlength="6" required>
+                                    </div>
+                                </div>
+
+                                <button class="primary-btn" type="submit">
+                                    Ubah PIN
+                                </button>
+                            </form>
+                        </div>
+
+                        <button class="danger-btn" id="adminLogout">
+                            Keluar dari Admin
+                        </button>
+
+                    </div>
+                </section>
+
+            </div>
+
+            <footer>
+                <p>PKL Management System © 2026 | Personal Dashboard</p>
+                <p>IP publik serta kategori perangkat dan browser dicatat sementara untuk keamanan, lalu dihapus
+                    otomatis setelah 15 menit.</p>
+            </footer>
+
+        </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
 
 </body>
+
 </html>
