@@ -1,0 +1,878 @@
+
+const STORAGE_KEY = "pkl_manager_data_v1";
+const today = () => new Date().toLocaleDateString("en-CA");
+
+const defaultData = {
+    budget: 0,
+    expenses: [],
+    pkl: {
+        name: "",
+        company: "",
+        location: "",
+        start: "",
+        end: ""
+    },
+    bans: [],
+    adminLogs: []
+};
+
+let data = loadData();
+let chart = null;
+let toastTimer;
+
+function loadData() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved
+            ? { ...structuredClone(defaultData), ...JSON.parse(saved) }
+            : structuredClone(defaultData);
+    } catch {
+        return structuredClone(defaultData);
+    }
+}
+
+function saveData() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        renderAll();
+    } catch {
+        notify("Penyimpanan penuh atau tidak tersedia.");
+    }
+}
+
+function rupiah(value) {
+    return "Rp" + Number(value || 0).toLocaleString("id-ID");
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function notify(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+    }, 2600);
+}
+
+// NAVIGATION
+
+function showPage(page, updateURL = true) {
+    const section = document.getElementById(page);
+    if (!section || !section.classList.contains("page")) return;
+
+    document.querySelectorAll(".page").forEach(section => {
+        section.classList.toggle("active", section.id === page);
+    });
+
+    document.querySelectorAll(".nav-item[data-page]").forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.page === page
+        );
+    });
+
+    const titles = {
+        dashboard: "Dashboard",
+        transaksi: "Pengeluaran",
+        anggaran: "Anggaran",
+        pkl: "Informasi PKL",
+        laporan: "Laporan",
+        admin: "Mode Admin"
+    };
+
+    document.getElementById("pageTitle").textContent = titles[page];
+
+    if (page === "laporan") renderReport();
+    if (page === "admin" && adminAuthenticated) renderAdmin();
+
+    if (updateURL) {
+        const url = new URL(window.location.href);
+        if (page === "dashboard") {
+            url.searchParams.delete("page");
+        } else {
+            url.searchParams.set("page", page);
+        }
+        window.history.replaceState(null, "", url);
+    }
+
+    closeSidebar();
+}
+
+function closeSidebar() {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebarOverlay").classList.remove("show");
+    document.body.classList.remove("sidebar-open");
+    document.getElementById("menuToggle").setAttribute("aria-expanded", "false");
+}
+
+function toggleSidebar() {
+    const isOpen = !document.getElementById("sidebar").classList.contains("open");
+
+    document.getElementById("sidebar").classList.toggle("open", isOpen);
+    document.getElementById("sidebarOverlay").classList.toggle("show", isOpen);
+    document.body.classList.toggle("sidebar-open", isOpen);
+    document.getElementById("menuToggle").setAttribute("aria-expanded", String(isOpen));
+}
+
+function openPageFromURL() {
+    const requestedPage = new URLSearchParams(window.location.search).get("page");
+    const pathname = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+    const page = requestedPage || (pathname === "/admin" ? "admin" : null);
+    const section = page && document.getElementById(page);
+
+    if (section?.classList.contains("page")) {
+        showPage(page, false);
+    }
+}
+
+document.querySelectorAll(".nav-item[data-page]").forEach(button => {
+    button.addEventListener("click", () => {
+        showPage(button.dataset.page);
+    });
+});
+
+document.getElementById("menuToggle").addEventListener("click", () => {
+    toggleSidebar();
+});
+
+document.getElementById("sidebarOverlay").addEventListener("click", closeSidebar);
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeSidebar();
+});
+
+// THEME
+
+function setTheme(dark) {
+    document.body.classList.toggle("dark", dark);
+
+    localStorage.setItem("pkl_theme", dark ? "dark" : "light");
+
+    const icon = dark ? "☀" : "☾";
+
+    document.getElementById("themeIcon").textContent = icon;
+    document.getElementById("topTheme").textContent = icon;
+
+    if (chart) renderChart();
+}
+
+function toggleTheme() {
+    setTheme(!document.body.classList.contains("dark"));
+}
+
+document.getElementById("themeButton").addEventListener("click", toggleTheme);
+document.getElementById("topTheme").addEventListener("click", toggleTheme);
+
+setTheme(localStorage.getItem("pkl_theme") === "dark");
+
+// DATE
+
+document.getElementById("currentDate").textContent =
+    new Date().toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
+
+document.getElementById("expenseDate").value = today();
+
+// EXPENSE
+
+document.getElementById("expenseForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const description = document.getElementById("description").value.trim();
+    const amount = Number(document.getElementById("amount").value);
+    const category = document.getElementById("category").value;
+    const date = document.getElementById("expenseDate").value;
+
+    if (!description || !Number.isSafeInteger(amount) || amount <= 0 || !date) {
+        notify("Periksa kembali data pengeluaran.");
+        return;
+    }
+
+    data.expenses.push({
+        id: crypto.randomUUID(),
+        description,
+        amount,
+        category,
+        date,
+        createdAt: new Date().toISOString()
+    });
+
+    saveData();
+
+    event.target.reset();
+    document.getElementById("expenseDate").value = today();
+
+    notify("Pengeluaran berhasil disimpan.");
+});
+
+function deleteExpense(id) {
+    if (!confirm("Yakin ingin menghapus transaksi ini?")) return;
+
+    data.expenses = data.expenses.filter(item => item.id !== id);
+
+    saveData();
+    notify("Transaksi berhasil dihapus.");
+}
+
+document.getElementById("clearTransactions").addEventListener("click", () => {
+    if (!data.expenses.length) {
+        notify("Belum ada transaksi.");
+        return;
+    }
+
+    if (!confirm("Hapus SEMUA transaksi? Tindakan ini tidak dapat dibatalkan.")) {
+        return;
+    }
+
+    data.expenses = [];
+    saveData();
+    notify("Semua transaksi telah dihapus.");
+});
+
+// BUDGET
+
+document.getElementById("budgetForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const value = Number(document.getElementById("budgetInput").value);
+
+    if (!Number.isSafeInteger(value) || value < 0) {
+        notify("Anggaran tidak valid.");
+        return;
+    }
+
+    data.budget = value;
+    saveData();
+    notify("Anggaran berhasil diperbarui.");
+});
+
+// PKL
+
+document.getElementById("pklForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const start = document.getElementById("startDate").value;
+    const end = document.getElementById("endDate").value;
+
+    if (start && end && end < start) {
+        notify("Tanggal selesai tidak boleh sebelum tanggal mulai.");
+        return;
+    }
+
+    data.pkl = {
+        name: document.getElementById("studentName").value.trim(),
+        company: document.getElementById("companyName").value.trim(),
+        location: document.getElementById("location").value.trim(),
+        start,
+        end
+    };
+
+    saveData();
+    notify("Informasi PKL berhasil disimpan.");
+});
+
+function getDuration() {
+    const { start, end } = data.pkl;
+
+    if (!start || !end || end < start) {
+        return { total: 0, passed: 0, remaining: 0, percent: 0 };
+    }
+
+    const startDate = new Date(start + "T00:00:00");
+    const endDate = new Date(end + "T00:00:00");
+    const current = new Date(today() + "T00:00:00");
+
+    const total = Math.floor((endDate - startDate) / 86400000) + 1;
+
+    const passed = Math.max(
+        0,
+        Math.min(total, Math.floor((current - startDate) / 86400000) + 1)
+    );
+
+    const remaining = Math.max(0, total - passed);
+    const percent = total ? (passed / total) * 100 : 0;
+
+    return { total, passed, remaining, percent };
+}
+
+document.getElementById("openLocation").addEventListener("click", () => {
+    if (!data.pkl.location) {
+        notify("Lokasi PKL belum diatur.");
+        return;
+    }
+
+    const url = "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent(data.pkl.location);
+
+    window.open(url, "_blank", "noopener,noreferrer");
+});
+
+// RENDER DASHBOARD
+
+function getTotalExpense() {
+    return data.expenses.reduce((sum, item) => sum + Number(item.amount), 0);
+}
+
+function renderDashboard() {
+    const total = getTotalExpense();
+    const remaining = data.budget - total;
+
+    document.getElementById("totalBudget").textContent = rupiah(data.budget);
+    document.getElementById("totalExpense").textContent = rupiah(total);
+    document.getElementById("remainingBudget").textContent = rupiah(remaining);
+    document.getElementById("totalTransactions").textContent = data.expenses.length;
+
+    document.getElementById("dashCompany").textContent =
+        data.pkl.company || "Belum diatur";
+
+    document.getElementById("dashLocation").textContent =
+        data.pkl.location || "Belum diatur";
+
+    document.getElementById("dashStart").textContent =
+        data.pkl.start || "-";
+
+    document.getElementById("dashEnd").textContent =
+        data.pkl.end || "-";
+
+    const duration = getDuration();
+
+    document.getElementById("dashDuration").textContent =
+        duration.total + " hari";
+
+    const recent = [...data.expenses]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 5);
+
+    document.getElementById("recentTable").innerHTML = recent.length
+        ? recent.map(item => `
+            <tr>
+                <td>${escapeHTML(item.date)}</td>
+                <td>${escapeHTML(item.description)}</td>
+                <td>${escapeHTML(item.category)}</td>
+                <td class="amount-text">${rupiah(item.amount)}</td>
+            </tr>
+        `).join("")
+        : `<tr><td colspan="4" class="empty">Belum ada transaksi.</td></tr>`;
+
+    renderChart();
+}
+
+// TRANSACTION TABLE
+
+function renderExpenses() {
+    const sorted = [...data.expenses]
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+    document.getElementById("expenseTable").innerHTML = sorted.length
+        ? sorted.map(item => `
+            <tr>
+                <td>${escapeHTML(item.date)}</td>
+                <td>${escapeHTML(item.description)}</td>
+                <td>${escapeHTML(item.category)}</td>
+                <td class="amount-text">${rupiah(item.amount)}</td>
+                <td>
+                    <button class="delete-btn"
+                        data-delete="${escapeHTML(item.id)}">
+                        Hapus
+                    </button>
+                </td>
+            </tr>
+        `).join("")
+        : `<tr><td colspan="5" class="empty">Belum ada pengeluaran.</td></tr>`;
+}
+
+// CHART
+
+function renderChart() {
+    const canvas = document.getElementById("financeChart");
+    if (!canvas) return;
+
+    const grouped = {};
+
+    data.expenses.forEach(item => {
+        grouped[item.date] = (grouped[item.date] || 0) + item.amount;
+    });
+
+    const labels = Object.keys(grouped).sort();
+    const values = labels.map(date => grouped[date]);
+
+    const dark = document.body.classList.contains("dark");
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(canvas, {
+        type: "line",
+        data: {
+            labels: labels.length ? labels : ["Belum ada data"],
+            datasets: [{
+                label: "Pengeluaran",
+                data: values.length ? values : [0],
+                borderColor: "#4263eb",
+                backgroundColor: "rgba(66,99,235,.12)",
+                fill: true,
+                tension: .35,
+                pointRadius: 4,
+                pointBackgroundColor: "#4263eb"
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                x: {
+                    ticks: { color: dark ? "#a0acc0" : "#8992a5" },
+                    grid: { display: false }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: dark ? "#a0acc0" : "#8992a5",
+                        callback: value => "Rp" + value.toLocaleString("id-ID")
+                    },
+                    grid: {
+                        color: dark ? "#303c50" : "#e8ebf2"
+                    }
+                }
+            }
+        }
+    });
+}
+
+// BUDGET RENDER
+
+function renderBudget() {
+    const total = getTotalExpense();
+    const remaining = data.budget - total;
+
+    const percentage = data.budget > 0
+        ? (total / data.budget) * 100
+        : 0;
+
+    document.getElementById("budgetInput").value = data.budget;
+    document.getElementById("budgetSummary").textContent = rupiah(data.budget);
+    document.getElementById("usedSummary").textContent = rupiah(total);
+    document.getElementById("budgetRemaining").textContent =
+        "Sisa " + rupiah(remaining);
+
+    document.getElementById("budgetPercentage").textContent =
+        percentage.toFixed(1) + "% digunakan";
+
+    document.getElementById("budgetProgress").style.width =
+        Math.min(percentage, 100) + "%";
+
+    const warning = document.getElementById("budgetWarning");
+
+    if (data.budget === 0) {
+        warning.textContent = "Silakan tentukan anggaran terlebih dahulu.";
+    } else if (total > data.budget) {
+        warning.textContent = "Peringatan: Pengeluaran sudah melebihi anggaran!";
+    } else if (percentage >= 80) {
+        warning.textContent = "Perhatian: Anggaran hampir habis.";
+    } else {
+        warning.textContent = "Penggunaan anggaran masih dalam batas.";
+    }
+}
+
+// PKL RENDER
+
+function renderPKL() {
+    const p = data.pkl;
+    const duration = getDuration();
+
+    document.getElementById("studentName").value = p.name;
+    document.getElementById("companyName").value = p.company;
+    document.getElementById("location").value = p.location;
+    document.getElementById("startDate").value = p.start;
+    document.getElementById("endDate").value = p.end;
+
+    document.getElementById("durationTotal").textContent =
+        duration.total + " Hari";
+
+    document.getElementById("durationPassed").textContent =
+        duration.passed + " Hari";
+
+    document.getElementById("durationRemaining").textContent =
+        duration.remaining + " Hari";
+
+    document.getElementById("pklProgress").style.width =
+        duration.percent + "%";
+
+    document.getElementById("pklProgressText").textContent =
+        duration.total
+            ? duration.percent.toFixed(1) + "% perjalanan PKL telah berjalan."
+            : "Silakan isi tanggal mulai dan selesai PKL.";
+}
+
+// REPORT
+
+function renderReport() {
+    const total = getTotalExpense();
+
+    document.getElementById("reportExpense").textContent = rupiah(total);
+    document.getElementById("reportCount").textContent = data.expenses.length;
+
+    const rows = [...data.expenses]
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+    document.getElementById("reportPreview").innerHTML = `
+        <h3>LAPORAN KEUANGAN PKL</h3>
+        <p>Nama: ${escapeHTML(data.pkl.name || "-")}</p>
+        <p>Perusahaan: ${escapeHTML(data.pkl.company || "-")}</p>
+        <p>Lokasi: ${escapeHTML(data.pkl.location || "-")}</p>
+        <p>Periode: ${escapeHTML(data.pkl.start || "-")} sampai
+        ${escapeHTML(data.pkl.end || "-")}</p>
+        <hr>
+        <p>Total Anggaran: ${rupiah(data.budget)}</p>
+        <p>Total Pengeluaran: ${rupiah(total)}</p>
+        <p>Sisa Anggaran: ${rupiah(data.budget - total)}</p>
+        <br>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Keterangan</th>
+                    <th>Kategori</th>
+                    <th>Nominal</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rows.length ? rows.map(item => `
+                    <tr>
+                        <td>${escapeHTML(item.date)}</td>
+                        <td>${escapeHTML(item.description)}</td>
+                        <td>${escapeHTML(item.category)}</td>
+                        <td>${rupiah(item.amount)}</td>
+                    </tr>
+                `).join("") : `
+                    <tr><td colspan="4">Belum ada transaksi.</td></tr>
+                `}
+            </tbody>
+        </table>
+    `;
+}
+
+// EXPORT JSON
+
+function downloadFile(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("exportJSON").addEventListener("click", () => {
+    downloadFile(
+        JSON.stringify(data, null, 2),
+        "backup-pkl.json",
+        "application/json"
+    );
+
+    notify("Backup JSON berhasil dibuat.");
+});
+
+// EXPORT CSV
+
+document.getElementById("exportCSV").addEventListener("click", () => {
+    const rows = [
+        ["Tanggal", "Keterangan", "Kategori", "Nominal"],
+        ...data.expenses.map(item => [
+            item.date,
+            item.description,
+            item.category,
+            item.amount
+        ])
+    ];
+
+    const csv = rows.map(row =>
+        row.map(value => {
+            let text = String(value).replace(/"/g, '""');
+
+            if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+
+            return `"${text}"`;
+        }).join(",")
+    ).join("\r\n");
+
+    downloadFile(
+        "\uFEFF" + csv,
+        "laporan-pengeluaran-pkl.csv",
+        "text/csv;charset=utf-8"
+    );
+
+    notify("File CSV berhasil dibuat.");
+});
+
+// IMPORT JSON
+
+document.getElementById("importButton").addEventListener("click", () => {
+    document.getElementById("importFile").click();
+});
+
+document.getElementById("importFile").addEventListener("change", async event => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    try {
+        const imported = JSON.parse(await file.text());
+
+        if (
+            !imported ||
+            typeof imported !== "object" ||
+            !Array.isArray(imported.expenses) ||
+            typeof imported.pkl !== "object" ||
+            !Array.isArray(imported.bans) ||
+            !Number.isSafeInteger(imported.budget) ||
+            imported.budget < 0
+        ) {
+            throw new Error("Format tidak valid");
+        }
+
+        const validExpenses = imported.expenses.every(item =>
+            item &&
+            typeof item.id === "string" &&
+            typeof item.description === "string" &&
+            Number.isSafeInteger(item.amount) &&
+            item.amount > 0 &&
+            typeof item.category === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(item.date)
+        );
+
+        if (!validExpenses) throw new Error("Data transaksi tidak valid");
+
+        if (!confirm("Pulihkan backup? Data saat ini akan digantikan.")) return;
+
+        data = {
+            ...structuredClone(defaultData),
+            ...imported
+        };
+
+        saveData();
+        notify("Backup berhasil dipulihkan.");
+
+    } catch {
+        notify("File backup tidak valid.");
+    } finally {
+        event.target.value = "";
+    }
+});
+
+// PRINT
+
+document.getElementById("printReport").addEventListener("click", () => {
+    renderReport();
+    window.print();
+});
+
+// ADMIN SYSTEM
+
+let adminAuthenticated = false;
+
+async function callAdminAPI(method, payload) {
+    const response = await fetch("/api/admin", {
+        method,
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: method === "POST" ? { "Content-Type": "application/json" } : undefined,
+        body: method === "POST" ? JSON.stringify(payload || {}) : undefined
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        const error = new Error(result.error || "Permintaan admin gagal.");
+        error.status = response.status;
+        throw error;
+    }
+
+    return result;
+}
+
+function showAdminLogin() {
+    adminAuthenticated = false;
+    document.getElementById("adminLogin").hidden = false;
+    document.getElementById("adminDashboard").hidden = true;
+}
+
+document.getElementById("adminLoginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const pin = document.getElementById("adminPin").value;
+
+    try {
+        const result = await callAdminAPI("POST", { action: "login", pin });
+        adminAuthenticated = true;
+        document.getElementById("adminLogin").hidden = true;
+        document.getElementById("adminDashboard").hidden = false;
+        document.getElementById("adminPin").value = "";
+        notify("Berhasil masuk sebagai administrator.");
+        renderAdmin(result.bans);
+    } catch (error) {
+        notify(error.message);
+    }
+});
+
+document.getElementById("banType").addEventListener("change", event => {
+    document.getElementById("banDurationGroup").style.display =
+        event.target.value === "temporary" ? "flex" : "none";
+});
+
+document.getElementById("banDurationGroup").style.display =
+    document.getElementById("banType").value === "temporary" ? "flex" : "none";
+
+document.getElementById("banForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!adminAuthenticated) return;
+
+    const ip = document.getElementById("banIP").value.trim();
+    const type = document.getElementById("banType").value;
+    const reason = document.getElementById("banReason").value.trim();
+
+    const hours = Number(document.getElementById("banDuration").value);
+    try {
+        const result = await callAdminAPI("POST", {
+            action: "ban", ip, type, reason, hours
+        });
+        event.target.reset();
+        document.getElementById("banDurationGroup").style.display = "flex";
+        renderAdmin(result.bans);
+        notify("IP berhasil diblokir.");
+    } catch (error) {
+        notify(error.message);
+    }
+});
+
+async function unbanIP(ip) {
+    if (!adminAuthenticated) return;
+
+    if (!confirm("Cabut blokir IP ini?")) return;
+
+    try {
+        const result = await callAdminAPI("POST", { action: "unban", ip });
+        renderAdmin(result.bans);
+        notify("Blokir berhasil dicabut.");
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
+async function renderAdmin(bans) {
+    if (!adminAuthenticated) return;
+
+    try {
+        if (!Array.isArray(bans)) {
+            const result = await callAdminAPI("GET");
+            bans = result.bans;
+        }
+    } catch (error) {
+        if (error.status === 401) showAdminLogin();
+        notify(error.message);
+        return;
+    }
+
+    const active = bans.filter(item => item.status === "active");
+
+    document.getElementById("totalBans").textContent = bans.length;
+    document.getElementById("activeBans").textContent = active.length;
+
+    document.getElementById("banTable").innerHTML = bans.length
+        ? bans.map(item => `
+            <tr>
+                <td>${escapeHTML(item.ip)}</td>
+                <td>${item.type === "permanent" ? "Permanen" : "Sementara"}</td>
+                <td>${escapeHTML(item.reason)}</td>
+                <td>
+                    ${!item.expiresAt
+                        ? "Tidak ada"
+                        : new Date(item.expiresAt).toLocaleString("id-ID")}
+                </td>
+                <td>
+                    ${item.status === "active"
+                        ? `<button class="delete-btn"
+                            data-unban="${escapeHTML(item.ip)}">Cabut</button>`
+                        : escapeHTML(item.status)}
+                </td>
+            </tr>
+        `).join("")
+        : `<tr><td colspan="5" class="empty">Belum ada IP terblokir.</td></tr>`;
+
+}
+
+document.getElementById("changePinForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!adminAuthenticated) return;
+
+    const oldPin = document.getElementById("oldPin").value;
+    const newPin = document.getElementById("newPin").value;
+
+    try {
+        await callAdminAPI("POST", { action: "change-pin", oldPin, newPin });
+        event.target.reset();
+        notify("PIN berhasil diperbarui.");
+    } catch (error) {
+        notify(error.message);
+    }
+});
+
+document.getElementById("adminLogout").addEventListener("click", async () => {
+    try {
+        await callAdminAPI("POST", { action: "logout" });
+    } finally {
+        showAdminLogin();
+        notify("Berhasil keluar dari administrator.");
+    }
+});
+
+// EVENT DELEGATION
+
+document.addEventListener("click", event => {
+    const deleteButton = event.target.closest("[data-delete]");
+    const unbanButton = event.target.closest("[data-unban]");
+
+    if (deleteButton) {
+        deleteExpense(deleteButton.dataset.delete);
+    }
+
+    if (unbanButton) {
+        unbanIP(unbanButton.dataset.unban);
+    }
+});
+
+// RENDER ALL
+
+function renderAll() {
+    renderDashboard();
+    renderExpenses();
+    renderBudget();
+    renderPKL();
+    renderReport();
+
+    if (adminAuthenticated) renderAdmin();
+}
+
+renderAll();
+openPageFromURL();
