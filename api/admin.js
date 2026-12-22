@@ -11,6 +11,8 @@ import { normalizeIP } from "../lib/ip.js";
 
 const scrypt = promisify(scryptCallback);
 const BAN_HASH = "pkl:ip-bans";
+const RECENT_VISITORS_KEY = "pkl:recent-visitors";
+const VISITOR_WINDOW_MS = 15 * 60 * 1000;
 const PIN_HASH = "pkl:admin-pin";
 const SESSION_SECONDS = 8 * 60 * 60;
 const MAX_TEMP_BAN_MS = 10 * 365 * 24 * 60 * 60 * 1000;
@@ -131,6 +133,24 @@ async function listBans() {
     return recordsFromHash(result);
 }
 
+async function listVisitors() {
+    const cutoff = Date.now() - VISITOR_WINDOW_MS;
+    await redisCommand("ZREMRANGEBYSCORE", RECENT_VISITORS_KEY, "-inf", String(cutoff));
+
+    const result = await redisCommand("ZREVRANGE", RECENT_VISITORS_KEY, "0", "99", "WITHSCORES");
+    if (!Array.isArray(result)) return [];
+
+    const visitors = [];
+    for (let index = 0; index + 1 < result.length; index += 2) {
+        const ip = normalizeIP(result[index]);
+        const lastSeen = Number(result[index + 1]);
+        if (ip && Number.isSafeInteger(lastSeen) && lastSeen > cutoff) {
+            visitors.push({ ip, lastSeen });
+        }
+    }
+    return visitors;
+}
+
 function errorMessage(error) {
     return error instanceof Error ? error.message : "Terjadi kesalahan pada server.";
 }
@@ -164,7 +184,11 @@ export default async function handler(req, res) {
             await redisCommand("DEL", attemptKey);
             const expiresAt = Date.now() + SESSION_SECONDS * 1000;
             setSessionCookie(req, res, `${expiresAt}.${signature(expiresAt)}`, SESSION_SECONDS);
-            return send(res, 200, { ok: true, bans: await listBans() });
+            return send(res, 200, {
+                ok: true,
+                bans: await listBans(),
+                visitors: await listVisitors()
+            });
         }
 
         if (req.method === "POST" && action === "logout") {
@@ -177,7 +201,10 @@ export default async function handler(req, res) {
         }
 
         if (req.method === "GET") {
-            return send(res, 200, { bans: await listBans() });
+            return send(res, 200, {
+                bans: await listBans(),
+                visitors: await listVisitors()
+            });
         }
 
         if (req.method !== "POST") {

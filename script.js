@@ -728,7 +728,7 @@ document.getElementById("adminLoginForm").addEventListener("submit", async event
         document.getElementById("adminDashboard").hidden = false;
         document.getElementById("adminPin").value = "";
         notify("Berhasil masuk sebagai administrator.");
-        renderAdmin(result.bans);
+        renderAdmin(result.bans, result.visitors);
     } catch (error) {
         notify(error.message);
     }
@@ -790,13 +790,14 @@ async function unbanIP(ip) {
     }
 }
 
-async function renderAdmin(bans) {
+async function renderAdmin(bans, visitors) {
     if (!adminAuthenticated) return;
 
     try {
-        if (!Array.isArray(bans)) {
+        if (!Array.isArray(bans) || !Array.isArray(visitors)) {
             const result = await callAdminAPI("GET");
-            bans = result.bans;
+            if (!Array.isArray(bans)) bans = result.bans;
+            if (!Array.isArray(visitors)) visitors = result.visitors;
         }
     } catch (error) {
         if (error.status === 401) showAdminLogin();
@@ -808,6 +809,15 @@ async function renderAdmin(bans) {
 
     document.getElementById("totalBans").textContent = bans.length;
     document.getElementById("activeBans").textContent = active.length;
+
+    document.getElementById("visitorTable").innerHTML = visitors.length
+        ? visitors.map(visitor => `
+            <tr>
+                <td>${escapeHTML(visitor.ip)}</td>
+                <td>${new Date(Number(visitor.lastSeen)).toLocaleString("id-ID")}</td>
+            </tr>
+        `).join("")
+        : `<tr><td colspan="2" class="empty">Belum ada pengunjung yang tercatat dalam 15 menit terakhir.</td></tr>`;
 
     document.getElementById("banTable").innerHTML = bans.length
         ? bans.map(item => `
@@ -831,6 +841,18 @@ async function renderAdmin(bans) {
         : `<tr><td colspan="5" class="empty">Belum ada IP terblokir.</td></tr>`;
 
 }
+
+document.getElementById("refreshVisitors").addEventListener("click", async () => {
+    if (!adminAuthenticated) return;
+
+    try {
+        const result = await callAdminAPI("GET");
+        renderAdmin(result.bans, result.visitors);
+    } catch (error) {
+        if (error.status === 401) showAdminLogin();
+        notify(error.message);
+    }
+});
 
 document.getElementById("changePinForm").addEventListener("submit", async event => {
     event.preventDefault();

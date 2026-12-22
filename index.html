@@ -517,6 +517,30 @@
                         </div>
                     </div>
 
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>Pengunjung 15 Menit Terakhir</h3>
+                                <p>IP publik unik yang membuka halaman. Daftar diperbarui saat kamu menekan tombol.</p>
+                            </div>
+                            <button class="primary-btn" id="refreshVisitors" type="button">
+                                Perbarui
+                            </button>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Alamat IP</th>
+                                        <th>Terakhir terlihat</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="visitorTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
                     <div class="panel form-panel">
                         <div class="panel-heading">
                             <div>
@@ -624,6 +648,7 @@
 
         <footer>
             <p>PKL Management System © 2026 | Personal Dashboard</p>
+            <p>Alamat IP publik dicatat sementara untuk keamanan dan dihapus otomatis setelah 15 menit.</p>
         </footer>
 
     </main>
