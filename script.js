@@ -1,5 +1,6 @@
 
 const STORAGE_KEY = "pkl_manager_data_v1";
+const BOUNTY_STORAGE_KEY = "pkl_bug_bounty_targets_v1";
 const today = () => new Date().toLocaleDateString("en-CA");
 
 const defaultData = {
@@ -21,6 +22,7 @@ let chart = null;
 let toastTimer;
 let confirmationResolver = null;
 let confirmationReturnFocus = null;
+let bountyTargets = loadBountyTargets();
 
 function loadData() {
     try {
@@ -159,12 +161,14 @@ function showPage(page, updateURL = true) {
         anggaran: "Anggaran",
         pkl: "Informasi PKL",
         laporan: "Laporan",
+        bugbounty: "Bug Bounty",
         admin: "Mode Admin"
     };
 
     document.getElementById("pageTitle").textContent = titles[page];
 
     if (page === "laporan") renderReport();
+    if (page === "bugbounty") renderBountyTargets();
     if (page === "admin" && adminAuthenticated) renderAdmin();
 
     if (updateURL) {
@@ -252,6 +256,153 @@ document.getElementById("themeButton").addEventListener("click", toggleTheme);
 document.getElementById("topTheme").addEventListener("click", toggleTheme);
 
 setTheme(false);
+
+// BUG BOUNTY WORKSPACE
+
+function loadBountyTargets() {
+    try {
+        const stored = JSON.parse(localStorage.getItem(BOUNTY_STORAGE_KEY) || "[]");
+        if (!Array.isArray(stored)) return [];
+
+        return stored.flatMap(item => {
+            if (!item || typeof item.id !== "string" || typeof item.origin !== "string" ||
+                typeof item.scope !== "string") return [];
+            try {
+                return [{
+                    id: item.id,
+                    ...normalizeBountyTarget(item.origin),
+                    scope: item.scope.slice(0, 500)
+                }];
+            } catch {
+                return [];
+            }
+        });
+    } catch {
+        return [];
+    }
+}
+
+function saveBountyTargets() {
+    try {
+        localStorage.setItem(BOUNTY_STORAGE_KEY, JSON.stringify(bountyTargets));
+        return true;
+    } catch {
+        notify("Target tidak dapat disimpan di browser ini.");
+        return false;
+    }
+}
+
+function normalizeBountyTarget(value) {
+    const input = value.trim();
+    const candidate = /^https?:\/\//i.test(input) ? input : `https://${input}`;
+    const url = new URL(candidate);
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || !url.hostname) {
+        throw new Error("Masukkan URL HTTP atau HTTPS yang valid.");
+    }
+    return { origin: url.origin, hostname: url.hostname };
+}
+
+function renderBountyTargets(selectedId = "") {
+    const select = document.getElementById("bountyTargetSelect");
+    const list = document.getElementById("bountyTargetList");
+    const previousId = selectedId || select.value;
+
+    select.innerHTML = bountyTargets.length
+        ? bountyTargets.map(target => `<option value="${escapeHTML(target.id)}">${escapeHTML(target.origin)}</option>`).join("")
+        : `<option value="">Belum ada target</option>`;
+    select.disabled = bountyTargets.length === 0;
+    list.innerHTML = bountyTargets.length
+        ? bountyTargets.map(target => `
+            <div class="bounty-target-item">
+                <div><strong>${escapeHTML(target.origin)}</strong><small>${escapeHTML(target.scope)}</small></div>
+                <button class="delete-btn" type="button" data-bounty-remove="${escapeHTML(target.id)}">Hapus</button>
+            </div>
+        `).join("")
+        : `<p class="empty">Belum ada target yang disimpan.</p>`;
+
+    const selected = bountyTargets.find(target => target.id === previousId) || bountyTargets[0];
+    if (!selected) {
+        document.getElementById("bountyTools").hidden = true;
+        document.getElementById("bountyScopeNote").textContent =
+            "Tambahkan target dengan scope yang diizinkan untuk membuka alat bantu.";
+        return;
+    }
+
+    select.value = selected.id;
+    document.getElementById("bountyTools").hidden = false;
+    document.getElementById("bountyScopeNote").textContent = `Scope: ${selected.scope}`;
+
+    const dnsLink = document.getElementById("bountyDNSLink");
+    dnsLink.href = `https://dns.google/query?name=${encodeURIComponent(selected.hostname)}&type=A`;
+    document.getElementById("bountyCertLink").href =
+        `https://crt.sh/?q=${encodeURIComponent(`%.${selected.hostname}`)}`;
+    document.getElementById("bountyRobotsLink").href = `${selected.origin}/robots.txt`;
+    document.getElementById("bountySecurityLink").href = `${selected.origin}/.well-known/security.txt`;
+
+    document.getElementById("bountyCommands").textContent = [
+        `curl.exe -I --max-time 10 --max-redirs 0 ${JSON.stringify(`${selected.origin}/`)}`,
+        `curl.exe -sS --max-time 10 --max-redirs 0 ${JSON.stringify(`${selected.origin}/.well-known/security.txt`)}`
+    ].join("\n");
+}
+
+document.getElementById("bountyTargetForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    try {
+        const target = normalizeBountyTarget(document.getElementById("bountyTargetURL").value);
+        const scope = document.getElementById("bountyScope").value.trim();
+        if (!scope) throw new Error("Isi catatan scope program terlebih dahulu.");
+
+        let savedTarget = bountyTargets.find(item => item.origin === target.origin);
+        if (savedTarget) {
+            savedTarget.scope = scope;
+        } else {
+            savedTarget = { id: crypto.randomUUID(), ...target, scope };
+            bountyTargets.push(savedTarget);
+        }
+
+        if (!saveBountyTargets()) return;
+        event.target.reset();
+        renderBountyTargets(savedTarget.id);
+        notify("Target tersimpan di browser ini.");
+    } catch (error) {
+        notify(error.message || "URL target tidak valid.");
+    }
+});
+
+document.getElementById("bountyTargetSelect").addEventListener("change", event => {
+    renderBountyTargets(event.target.value);
+});
+
+document.getElementById("bountyTargetList").addEventListener("click", async event => {
+    const button = event.target.closest("[data-bounty-remove]");
+    if (!button) return;
+
+    const confirmed = await askConfirmation({
+        title: "Hapus target tersimpan?",
+        message: "Target ini akan dihapus dari daftar browser ini.",
+        confirmLabel: "Hapus target"
+    });
+    if (!confirmed) return;
+
+    const removedId = button.dataset.bountyRemove;
+    bountyTargets = bountyTargets.filter(target => target.id !== removedId);
+    if (saveBountyTargets()) {
+        renderBountyTargets();
+        notify("Target berhasil dihapus.");
+    }
+});
+
+document.getElementById("copyBountyCommands").addEventListener("click", async () => {
+    try {
+        await navigator.clipboard.writeText(document.getElementById("bountyCommands").textContent);
+        notify("Perintah pemeriksaan ringan disalin.");
+    } catch {
+        notify("Clipboard tidak tersedia. Salin perintah dari kotak teks.");
+    }
+});
+
+renderBountyTargets();
 
 // DATE
 

@@ -590,6 +590,129 @@ td {
     padding: 30px;
 }
 
+/* BUG BOUNTY WORKSPACE */
+
+.bounty-notice {
+    border-left: 4px solid var(--primary);
+}
+
+.bounty-notice p {
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.6;
+}
+
+.bounty-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 18px;
+}
+
+.bounty-consent input {
+    width: 16px;
+    min-width: 16px;
+    height: 16px;
+    margin-top: 2px;
+}
+
+.bounty-scope-note {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 12px;
+    line-height: 1.5;
+}
+
+.bounty-target-list {
+    margin-top: 15px;
+}
+
+.bounty-target-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 13px 0;
+    border-top: 1px solid var(--border);
+}
+
+.bounty-target-item strong,
+.bounty-target-item small {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.bounty-target-item small {
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+.bounty-tool-grid,
+.bounty-level-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.bounty-tool-link,
+.bounty-level {
+    display: block;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface2);
+    color: var(--text);
+    text-decoration: none;
+}
+
+.bounty-tool-link:hover {
+    border-color: var(--primary);
+}
+
+.bounty-tool-link span,
+.bounty-level p {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+    margin-top: 5px;
+}
+
+.bounty-level > span {
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+}
+
+.bounty-level h4 {
+    margin-top: 5px;
+}
+
+.bounty-level-caution {
+    border-color: rgba(227,77,89,.3);
+}
+
+.bounty-command {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font: 12px/1.6 Consolas, "Courier New", monospace;
+    margin-bottom: 10px;
+    overflow: auto;
+    padding: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.bounty-command code {
+    font: inherit;
+}
+
 /* BUDGET */
 
 #budgetForm > .budget-actions {
@@ -1044,6 +1167,13 @@ body.confirmation-open {
 
     .progress-info {
         flex-direction: column;
+    }
+}
+
+@media(max-width: 750px) {
+    .bounty-tool-grid,
+    .bounty-level-grid {
+        grid-template-columns: 1fr;
     }
 }
 

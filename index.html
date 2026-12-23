@@ -33,6 +33,7 @@
                 <button class="nav-item" data-page="anggaran">◉ Anggaran</button>
                 <button class="nav-item" data-page="pkl">▣ Informasi PKL</button>
                 <button class="nav-item" data-page="laporan">▤ Laporan</button>
+                <button class="nav-item" data-page="bugbounty">⌕ Bug Bounty</button>
             </nav>
 
             <div class="nav-label">PENGATURAN</div>
@@ -481,6 +482,118 @@
                         </div>
                     </div>
 
+                </section>
+
+                <section class="page" id="bugbounty">
+                    <div class="section-heading">
+                        <div>
+                            <h1>Ruang Bug Bounty</h1>
+                            <p>Catat beberapa target, scope, dan pemeriksaan keamanan yang diizinkan.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel bounty-notice">
+                        <h3>Gunakan hanya target yang ada di scope</h3>
+                        <p>Pastikan izin dan aturan program tertulis jelas. Halaman ini tidak mengirim scan ke target.</p>
+                        <p>Brute force, tebakan kredensial, exploit otomatis, fuzzing, dan uji beban tidak disediakan.</p>
+                    </div>
+
+                    <div class="panel form-panel">
+                        <h3>Tambahkan target dan scope</h3>
+                        <form id="bountyTargetForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="bountyTargetURL">URL target</label>
+                                    <input id="bountyTargetURL" type="text" placeholder="https://contoh.com" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="bountyScope">Catatan scope / program</label>
+                                    <input id="bountyScope" type="text" placeholder="Domain yang diizinkan dan batas program" required>
+                                </div>
+                            </div>
+                            <label class="bounty-consent">
+                                <input id="bountyAuthorized" type="checkbox" required>
+                                Saya punya izin dan target ini tercantum dalam scope pengujian.
+                            </label>
+                            <button class="primary-btn" type="submit">Simpan Target</button>
+                        </form>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>Target Tersimpan</h3>
+                                <p>Data target disimpan di browser ini saja.</p>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="bountyTargetSelect">Pilih target aktif</label>
+                            <select id="bountyTargetSelect" disabled>
+                                <option value="">Belum ada target</option>
+                            </select>
+                        </div>
+                        <p class="bounty-scope-note" id="bountyScopeNote">Tambahkan target dengan scope yang diizinkan untuk membuka alat bantu.</p>
+                        <div class="bounty-target-list" id="bountyTargetList"></div>
+                    </div>
+
+                    <div id="bountyTools" hidden>
+                        <div class="panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h3>Recon pasif</h3>
+                                    <p>Tautan ke informasi publik. Tidak ada pemindaian otomatis dari aplikasi ini.</p>
+                                </div>
+                            </div>
+                            <div class="bounty-tool-grid">
+                                <a class="bounty-tool-link" id="bountyDNSLink" target="_blank" rel="noopener noreferrer">
+                                    <strong>DNS publik</strong><span>Lihat record A melalui Google DNS</span>
+                                </a>
+                                <a class="bounty-tool-link" id="bountyCertLink" target="_blank" rel="noopener noreferrer">
+                                    <strong>Certificate Transparency</strong><span>Cari sertifikat publik untuk host ini</span>
+                                </a>
+                                <a class="bounty-tool-link" id="bountyRobotsLink" target="_blank" rel="noopener noreferrer">
+                                    <strong>robots.txt</strong><span>Baca petunjuk crawling yang dipublikasikan</span>
+                                </a>
+                                <a class="bounty-tool-link" id="bountySecurityLink" target="_blank" rel="noopener noreferrer">
+                                    <strong>security.txt</strong><span>Baca kanal pelaporan keamanan publik</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h3>Pemeriksaan aktif ringan</h3>
+                                    <p>Salin dan jalankan sendiri hanya untuk target yang diizinkan. Ini mengirim satu HEAD dan satu GET.</p>
+                                </div>
+                                <button class="secondary-btn" id="copyBountyCommands" type="button">Salin Perintah</button>
+                            </div>
+                            <pre class="bounty-command"><code id="bountyCommands"></code></pre>
+                            <p class="muted">Perintah ini hanya membaca halaman dan security.txt. Tidak mencoba login atau mengubah data.</p>
+                        </div>
+
+                        <div class="panel">
+                            <h3>Tahapan pemeriksaan</h3>
+                            <div class="bounty-level-grid">
+                                <article class="bounty-level">
+                                    <span>Level 1</span><h4>Pasif</h4>
+                                    <p>Review DNS dan sertifikat publik, dokumentasi, scope, serta kebijakan program.</p>
+                                </article>
+                                <article class="bounty-level">
+                                    <span>Level 2</span><h4>Ringan</h4>
+                                    <p>Periksa respons HEAD, redirect, dan security.txt dengan permintaan manual yang sedikit.</p>
+                                </article>
+                                <article class="bounty-level">
+                                    <span>Level 3</span><h4>Validasi manual</h4>
+                                    <p>Gunakan akun uji milikmu untuk memeriksa alur dan kontrol akses. Hentikan saat ada dampak atau data yang bukan milikmu.</p>
+                                </article>
+                                <article class="bounty-level bounty-level-caution">
+                                    <span>Level 4</span><h4>Pengujian berat</h4>
+                                    <p>Fuzzing, eksploitasi, brute force, dan uji beban tidak dijalankan di sini. Ikuti izin tertulis program dan gunakan lab/staging terpisah.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- ADMIN: TIDAK DITAMPILKAN DI MENU SIDEBAR -->
