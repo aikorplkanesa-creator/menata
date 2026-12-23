@@ -135,7 +135,7 @@
                             <div class="panel-heading">
                                 <div>
                                     <h3>Grafik Keuangan</h3>
-                                    <p>Perkembangan pengeluaran harian</p>
+                                    <p>Total pengeluaran tiap hari, termasuk hari tanpa transaksi.</p>
                                 </div>
                             </div>
                             <div class="chart-container">
@@ -305,9 +305,14 @@
                                 <label>Total Anggaran (Rp)</label>
                                 <input type="number" id="budgetInput" min="0" placeholder="Contoh: 1000000" required>
                             </div>
-                            <button class="primary-btn" type="submit">
-                                Simpan Anggaran
-                            </button>
+                            <div class="budget-actions">
+                                <button class="primary-btn" type="submit">
+                                    Simpan Anggaran
+                                </button>
+                                <button class="danger-btn" id="deleteBudget" type="button" disabled>
+                                    Hapus Anggaran
+                                </button>
+                            </div>
                         </form>
                     </div>
 

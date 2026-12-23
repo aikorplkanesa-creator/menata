@@ -261,6 +261,18 @@ document.getElementById("budgetForm").addEventListener("submit", event => {
     notify("Anggaran berhasil diperbarui.");
 });
 
+document.getElementById("deleteBudget").addEventListener("click", () => {
+    if (data.budget <= 0) return;
+
+    if (!confirm("Hapus anggaran saat ini? Catatan pengeluaran tetap tersimpan.")) {
+        return;
+    }
+
+    data.budget = 0;
+    saveData();
+    notify("Anggaran dihapus. Catatan pengeluaran tetap tersimpan.");
+});
+
 // PKL
 
 document.getElementById("pklForm").addEventListener("submit", event => {
@@ -334,7 +346,9 @@ function renderDashboard() {
 
     document.getElementById("totalBudget").textContent = rupiah(data.budget);
     document.getElementById("totalExpense").textContent = rupiah(total);
-    document.getElementById("remainingBudget").textContent = rupiah(remaining);
+    document.getElementById("remainingBudget").textContent = data.budget > 0
+        ? rupiah(remaining)
+        : "Belum diatur";
     document.getElementById("totalTransactions").textContent = data.expenses.length;
 
     document.getElementById("dashCompany").textContent =
@@ -398,18 +412,68 @@ function renderExpenses() {
 
 // CHART
 
+function parseChartDate(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+    if (!match) return null;
+
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return Number.isNaN(date.getTime()) || chartDateKey(date) !== value ? null : date;
+}
+
+function chartDateKey(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function shiftChartDate(value, days) {
+    const date = parseChartDate(value);
+    if (!date) return value;
+    date.setDate(date.getDate() + days);
+    return chartDateKey(date);
+}
+
+function formatChartDate(value, options) {
+    const date = parseChartDate(value);
+    return date
+        ? date.toLocaleDateString("id-ID", options)
+        : String(value || "");
+}
+
 function renderChart() {
     const canvas = document.getElementById("financeChart");
     if (!canvas) return;
 
-    const grouped = {};
+    const grouped = new Map();
 
     data.expenses.forEach(item => {
-        grouped[item.date] = (grouped[item.date] || 0) + item.amount;
+        if (!parseChartDate(item.date)) return;
+
+        const amount = Number(item.amount);
+        if (!Number.isFinite(amount)) return;
+
+        grouped.set(item.date, (grouped.get(item.date) || 0) + amount);
     });
 
-    const labels = Object.keys(grouped).sort();
-    const values = labels.map(date => grouped[date]);
+    const expenseDates = [...grouped.keys()].sort();
+    let labels = ["Belum ada data"];
+    let values = [0];
+
+    if (expenseDates.length) {
+        let firstDate = expenseDates[0];
+        const lastExpenseDate = expenseDates[expenseDates.length - 1];
+        const endDate = lastExpenseDate > today() ? lastExpenseDate : today();
+
+        // Give a single-day chart some context so spending can be compared with zero-spend days.
+        if (firstDate === endDate) firstDate = shiftChartDate(endDate, -6);
+
+        labels = [];
+        for (let date = firstDate; date <= endDate; date = shiftChartDate(date, 1)) {
+            labels.push(date);
+        }
+        values = labels.map(date => grouped.get(date) || 0);
+    }
 
     const dark = document.body.classList.contains("dark");
 
@@ -418,27 +482,57 @@ function renderChart() {
     chart = new Chart(canvas, {
         type: "line",
         data: {
-            labels: labels.length ? labels : ["Belum ada data"],
+            labels,
             datasets: [{
                 label: "Pengeluaran",
-                data: values.length ? values : [0],
+                data: values,
                 borderColor: "#4263eb",
                 backgroundColor: "rgba(66,99,235,.12)",
                 fill: true,
                 tension: .35,
-                pointRadius: 4,
+                pointRadius: values.length === 1 ? 4 : 0,
+                pointHoverRadius: 6,
+                pointHitRadius: 12,
                 pointBackgroundColor: "#4263eb"
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            interaction: {
+                mode: "nearest",
+                axis: "x",
+                intersect: false
+            },
             plugins: {
-                legend: { display: false }
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: items => items.length
+                            ? formatChartDate(items[0].label, {
+                                weekday: "long",
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric"
+                            })
+                            : "",
+                        label: context => `Pengeluaran: ${rupiah(context.parsed.y)}`
+                    }
+                }
             },
             scales: {
                 x: {
-                    ticks: { color: dark ? "#a0acc0" : "#8992a5" },
+                    ticks: {
+                        color: dark ? "#a0acc0" : "#8992a5",
+                        autoSkip: true,
+                        maxTicksLimit: 8,
+                        callback(value) {
+                            return formatChartDate(this.getLabelForValue(value), {
+                                day: "numeric",
+                                month: "short"
+                            });
+                        }
+                    },
                     grid: { display: false }
                 },
                 y: {
@@ -470,7 +564,8 @@ function renderBudget() {
     document.getElementById("budgetSummary").textContent = rupiah(data.budget);
     document.getElementById("usedSummary").textContent = rupiah(total);
     document.getElementById("budgetRemaining").textContent =
-        "Sisa " + rupiah(remaining);
+        data.budget > 0 ? "Sisa " + rupiah(remaining) : "Anggaran belum diatur";
+    document.getElementById("deleteBudget").disabled = data.budget <= 0;
 
     document.getElementById("budgetPercentage").textContent =
         percentage.toFixed(1) + "% digunakan";

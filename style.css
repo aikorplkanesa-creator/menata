@@ -582,8 +582,16 @@ td {
 
 /* BUDGET */
 
-#budgetForm > .primary-btn {
+#budgetForm > .budget-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 14px;
+}
+
+#deleteBudget:disabled {
+    cursor: not-allowed;
+    opacity: .5;
 }
 
 .budget-panel {
