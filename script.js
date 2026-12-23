@@ -1508,14 +1508,14 @@ async function renderAdmin(bans, visitors) {
                 <td>${escapeHTML(item.reason)}</td>
                 <td>
                     ${!item.expiresAt
-                        ? "Tidak ada"
-                        : new Date(item.expiresAt).toLocaleString("id-ID")}
+                ? "Tidak ada"
+                : new Date(item.expiresAt).toLocaleString("id-ID")}
                 </td>
                 <td>
                     ${item.status === "active"
-                        ? `<button class="delete-btn"
+                ? `<button class="delete-btn"
                             data-unban="${escapeHTML(item.ip)}">Cabut</button>`
-                        : escapeHTML(item.status)}
+                : escapeHTML(item.status)}
                 </td>
             </tr>
         `).join("")
