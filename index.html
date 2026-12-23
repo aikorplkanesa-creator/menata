@@ -5,7 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111827">
-    <title>PKL Management Dashboard</title>
+    <title>PKL Manager</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="script.js" defer></script>
@@ -83,7 +84,7 @@
                     <div class="welcome">
                         <div>
                             <p class="eyebrow">PKL MANAGEMENT</p>
-                            <h1>Selamat datang! 👋</h1>
+                            <h1>Selamat datang!</h1>
                             <p>Kelola keuangan dan aktivitas PKL kamu di sini.</p>
                         </div>
                         <button class="primary-btn" onclick="showPage('transaksi')">
@@ -658,6 +659,19 @@
     </div>
 
     <div class="toast" id="toast"></div>
+
+    <div class="confirmation-overlay" id="confirmationDialog" hidden>
+        <div class="confirmation-backdrop" data-close-confirmation></div>
+        <section class="confirmation-card" role="alertdialog" aria-modal="true"
+            aria-labelledby="confirmationTitle" aria-describedby="confirmationMessage" tabindex="-1">
+            <h2 id="confirmationTitle">Konfirmasi</h2>
+            <p id="confirmationMessage"></p>
+            <div class="confirmation-actions">
+                <button class="secondary-btn" id="cancelConfirmation" type="button">Batal</button>
+                <button class="danger-btn" id="acceptConfirmation" type="button">Hapus</button>
+            </div>
+        </section>
+    </div>
 
 </body>
 

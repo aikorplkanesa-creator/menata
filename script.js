@@ -19,6 +19,8 @@ const defaultData = {
 let data = loadData();
 let chart = null;
 let toastTimer;
+let confirmationResolver = null;
+let confirmationReturnFocus = null;
 
 function loadData() {
     try {
@@ -64,6 +66,75 @@ function notify(message) {
         toast.classList.remove("show");
     }, 2600);
 }
+
+function askConfirmation({ title, message, confirmLabel = "Lanjutkan" }) {
+    if (confirmationResolver) return Promise.resolve(false);
+
+    const dialog = document.getElementById("confirmationDialog");
+
+    return new Promise(resolve => {
+        confirmationResolver = resolve;
+        confirmationReturnFocus = document.activeElement;
+        document.getElementById("confirmationTitle").textContent = title;
+        document.getElementById("confirmationMessage").textContent = message;
+        document.getElementById("acceptConfirmation").textContent = confirmLabel;
+        dialog.hidden = false;
+        document.body.classList.add("confirmation-open");
+        document.getElementById("cancelConfirmation").focus();
+    });
+}
+
+function closeConfirmation(confirmed) {
+    if (!confirmationResolver) return;
+
+    const resolve = confirmationResolver;
+    const returnFocus = confirmationReturnFocus;
+    confirmationResolver = null;
+    confirmationReturnFocus = null;
+    document.getElementById("confirmationDialog").hidden = true;
+    document.body.classList.remove("confirmation-open");
+    resolve(confirmed);
+    returnFocus?.focus();
+}
+
+document.getElementById("cancelConfirmation").addEventListener("click", () => {
+    closeConfirmation(false);
+});
+
+document.getElementById("acceptConfirmation").addEventListener("click", () => {
+    closeConfirmation(true);
+});
+
+document.querySelector("[data-close-confirmation]").addEventListener("click", () => {
+    closeConfirmation(false);
+});
+
+document.addEventListener("keydown", event => {
+    const dialog = document.getElementById("confirmationDialog");
+    if (dialog.hidden) return;
+
+    if (event.key === "Escape") {
+        event.preventDefault();
+        closeConfirmation(false);
+        return;
+    }
+
+    if (event.key !== "Tab") return;
+
+    const focusTargets = [
+        document.getElementById("cancelConfirmation"),
+        document.getElementById("acceptConfirmation")
+    ];
+    const activeIndex = focusTargets.indexOf(document.activeElement);
+
+    if (event.shiftKey && activeIndex <= 0) {
+        event.preventDefault();
+        focusTargets[focusTargets.length - 1].focus();
+    } else if (!event.shiftKey && activeIndex === focusTargets.length - 1) {
+        event.preventDefault();
+        focusTargets[0].focus();
+    }
+});
 
 // NAVIGATION
 
@@ -220,8 +291,13 @@ document.getElementById("expenseForm").addEventListener("submit", event => {
     notify("Pengeluaran berhasil disimpan.");
 });
 
-function deleteExpense(id) {
-    if (!confirm("Yakin ingin menghapus transaksi ini?")) return;
+async function deleteExpense(id) {
+    const confirmed = await askConfirmation({
+        title: "Hapus transaksi?",
+        message: "Transaksi ini akan dihapus dari catatan pengeluaran.",
+        confirmLabel: "Hapus transaksi"
+    });
+    if (!confirmed) return;
 
     data.expenses = data.expenses.filter(item => item.id !== id);
 
@@ -229,15 +305,18 @@ function deleteExpense(id) {
     notify("Transaksi berhasil dihapus.");
 }
 
-document.getElementById("clearTransactions").addEventListener("click", () => {
+document.getElementById("clearTransactions").addEventListener("click", async () => {
     if (!data.expenses.length) {
         notify("Belum ada transaksi.");
         return;
     }
 
-    if (!confirm("Hapus SEMUA transaksi? Tindakan ini tidak dapat dibatalkan.")) {
-        return;
-    }
+    const confirmed = await askConfirmation({
+        title: "Hapus semua transaksi?",
+        message: "Semua catatan pengeluaran akan dihapus dan tindakan ini tidak dapat dibatalkan.",
+        confirmLabel: "Hapus semua"
+    });
+    if (!confirmed) return;
 
     data.expenses = [];
     saveData();
@@ -261,12 +340,15 @@ document.getElementById("budgetForm").addEventListener("submit", event => {
     notify("Anggaran berhasil diperbarui.");
 });
 
-document.getElementById("deleteBudget").addEventListener("click", () => {
+document.getElementById("deleteBudget").addEventListener("click", async () => {
     if (data.budget <= 0) return;
 
-    if (!confirm("Hapus anggaran saat ini? Catatan pengeluaran tetap tersimpan.")) {
-        return;
-    }
+    const confirmed = await askConfirmation({
+        title: "Hapus anggaran?",
+        message: "Anggaran akan dihapus. Catatan pengeluaran tetap tersimpan.",
+        confirmLabel: "Hapus anggaran"
+    });
+    if (!confirmed) return;
 
     data.budget = 0;
     saveData();
@@ -758,7 +840,12 @@ document.getElementById("importFile").addEventListener("change", async event => 
 
         if (!validExpenses) throw new Error("Data transaksi tidak valid");
 
-        if (!confirm("Pulihkan backup? Data saat ini akan digantikan.")) return;
+        const confirmed = await askConfirmation({
+            title: "Pulihkan backup?",
+            message: "Data saat ini akan digantikan oleh data dari file backup.",
+            confirmLabel: "Pulihkan backup"
+        });
+        if (!confirmed) return;
 
         data = {
             ...structuredClone(defaultData),
@@ -874,7 +961,12 @@ document.getElementById("banForm").addEventListener("submit", async event => {
 async function unbanIP(ip) {
     if (!adminAuthenticated) return;
 
-    if (!confirm("Cabut blokir IP ini?")) return;
+    const confirmed = await askConfirmation({
+        title: "Cabut blokir IP?",
+        message: "IP ini akan diizinkan mengakses situs kembali.",
+        confirmLabel: "Cabut blokir"
+    });
+    if (!confirmed) return;
 
     try {
         const result = await callAdminAPI("POST", { action: "unban", ip });
