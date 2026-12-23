@@ -33,7 +33,6 @@
                 <button class="nav-item" data-page="anggaran">◉ Anggaran</button>
                 <button class="nav-item" data-page="pkl">▣ Informasi PKL</button>
                 <button class="nav-item" data-page="laporan">▤ Laporan</button>
-                <button class="nav-item" data-page="bugbounty">⌕ Bug Bounty</button>
             </nav>
 
             <div class="nav-label">PENGATURAN</div>
@@ -705,6 +704,22 @@
                                     perintah untuk pemeriksaan aktif. Aplikasi ini tidak menjalankan scan otomatis.
                                     Jalankan hanya pada aset yang tertulis jelas dalam scope dan hentikan jika program
                                     atau pemilik meminta berhenti.</p>
+                            </div>
+
+                            <div class="panel">
+                                <h3>Audit keamanan login</h3>
+                                <p>Gunakan review konfigurasi atau akun uji milikmu di staging. Bagian ini tidak
+                                    mencoba atau menebak kata sandi.</p>
+                                <ul>
+                                    <li>Pastikan percobaan login dibatasi di server per akun dan per IP.</li>
+                                    <li>Pastikan kegagalan berulang memicu jeda atau pembatasan sementara yang tercatat
+                                        di log.</li>
+                                    <li>Pastikan pesan gagal tidak mengungkap apakah nama pengguna atau email terdaftar.</li>
+                                    <li>Periksa MFA, cookie sesi yang aman, dan token reset yang sekali pakai serta
+                                        kedaluwarsa.</li>
+                                    <li>Jangan memakai akun orang lain, daftar kata sandi, atau menguji di luar scope
+                                        tertulis.</li>
+                                </ul>
                             </div>
 
                             <div class="panel">
