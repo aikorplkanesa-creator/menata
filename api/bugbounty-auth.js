@@ -1,11 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { redisCommand, redisIsConfigured } from "../lib/redis.js";
-import { normalizeIP } from "../lib/ip.js";
 
 const COOKIE_NAME = "pkl_bugbounty_session";
 const SESSION_SECONDS = 8 * 60 * 60;
-const LOGIN_WINDOW_SECONDS = 15 * 60;
-const LOGIN_ATTEMPT_LIMIT = 5;
 
 function send(res, status, data) {
     res.statusCode = status;
@@ -21,12 +17,6 @@ function getBody(req) {
         try { return JSON.parse(req.body); } catch { return {}; }
     }
     return {};
-}
-
-function clientIP(req) {
-    const forwarded = req.headers["x-forwarded-for"];
-    const first = Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(",")[0];
-    return normalizeIP(req.headers["x-real-ip"] || first) || "unknown";
 }
 
 function sessionSecret() {
@@ -72,9 +62,6 @@ function passwordMatches(input, expected) {
 }
 
 export default async function handler(req, res) {
-    if (!redisIsConfigured()) {
-        return send(res, 503, { error: "Redis belum terhubung ke proyek Vercel." });
-    }
     if (!sessionSecret()) {
         return send(res, 503, { error: "ADMIN_SESSION_SECRET belum diatur dengan benar." });
     }
@@ -99,20 +86,11 @@ export default async function handler(req, res) {
     if (body.action !== "login") return send(res, 400, { error: "Aksi tidak dikenal." });
 
     try {
-        const ip = clientIP(req);
-        const attemptKey = `pkl:bugbounty:login:${ip}`;
-        const attempts = Number(await redisCommand("INCR", attemptKey));
-        if (attempts === 1) await redisCommand("EXPIRE", attemptKey, String(LOGIN_WINDOW_SECONDS));
-        if (attempts > LOGIN_ATTEMPT_LIMIT) {
-            return send(res, 429, { error: "Batas percobaan tercapai. Coba lagi 15 menit lagi." });
-        }
-
         const supplied = typeof body.password === "string" ? body.password.slice(0, 256) : "";
         if (!passwordMatches(supplied, password)) {
             return send(res, 401, { error: "Password salah." });
         }
 
-        await redisCommand("DEL", attemptKey);
         const expiresAt = Date.now() + SESSION_SECONDS * 1000;
         setSessionCookie(req, res, `${expiresAt}.${signature(expiresAt)}`, SESSION_SECONDS);
         return send(res, 200, { ok: true, authenticated: true });
