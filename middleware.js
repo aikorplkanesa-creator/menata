@@ -13,7 +13,7 @@ const ACCESS_REQUEST_WINDOW_SECONDS = 60;
 const ACCESS_REQUEST_LIMIT = 300;
 const PAGE_REQUEST_WINDOW_SECONDS = 60;
 const PAGE_REQUEST_LIMIT = 300;
-const ALLOWED_API_PATHS = new Set(["/api/admin", "/api/access"]);
+const ALLOWED_API_PATHS = new Set(["/api/admin", "/api/access", "/api/bugbounty-auth"]);
 const SENSITIVE_PATH_PATTERN = /(?:^|\/)(?:\.env(?:\.[^/]*)?|\.git(?:\/|$)|\.aws(?:\/|$)|wp-admin(?:\/|$)|wp-login\.php$|phpmyadmin(?:\/|$)|pma(?:\/|$)|server-status$|actuator(?:\/|$)|id_rsa$|vendor\/phpunit(?:\/|$))/i;
 
 function visitorIP(request) {

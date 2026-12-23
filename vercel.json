@@ -21,6 +21,14 @@
     {
       "source": "/admin",
       "destination": "/index.html"
+    },
+    {
+      "source": "/Bugbounty",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/bugbounty",
+      "destination": "/index.html"
     }
   ]
 }

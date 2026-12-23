@@ -43,7 +43,7 @@ body {
     transition: background .25s, color .25s;
 }
 
-button, input, select {
+button, input, select, textarea {
     font: inherit;
 }
 
@@ -509,7 +509,8 @@ button:disabled {
 }
 
 input,
-select {
+select,
+textarea {
     background: var(--surface2);
     color: var(--text);
     border: 1px solid var(--border);
@@ -522,13 +523,19 @@ select {
 }
 
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(66,99,235,.10);
 }
 
 input::placeholder {
     color: var(--muted);
+}
+
+textarea {
+    resize: vertical;
+    min-height: 75px;
 }
 
 input[type="date"] {
@@ -845,6 +852,24 @@ td {
 .admin-login .primary-btn {
     width: 100%;
     margin-top: 18px;
+}
+
+.bounty-login {
+    max-width: 460px;
+}
+
+.bounty-login-status:empty {
+    display: none;
+}
+
+.bounty-access-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 12px;
+}
+
+#bountyProtectedContent[hidden] {
+    display: none;
 }
 
 .admin-lock {

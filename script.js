@@ -168,15 +168,24 @@ function showPage(page, updateURL = true) {
     document.getElementById("pageTitle").textContent = titles[page];
 
     if (page === "laporan") renderReport();
-    if (page === "bugbounty") renderBountyTargets();
+    if (page === "bugbounty") void checkBountySession();
     if (page === "admin" && adminAuthenticated) renderAdmin();
 
     if (updateURL) {
         const url = new URL(window.location.href);
-        if (page === "dashboard") {
+        if (page === "bugbounty") {
+            url.pathname = "/Bugbounty";
+            url.searchParams.delete("page");
+        } else if (page === "admin") {
+            url.pathname = "/Admin";
             url.searchParams.delete("page");
         } else {
-            url.searchParams.set("page", page);
+            if (["/bugbounty", "/admin"].includes(url.pathname.toLowerCase())) url.pathname = "/";
+            if (page === "dashboard") {
+                url.searchParams.delete("page");
+            } else {
+                url.searchParams.set("page", page);
+            }
         }
         window.history.replaceState(null, "", url);
     }
@@ -203,7 +212,8 @@ function toggleSidebar() {
 function openPageFromURL() {
     const requestedPage = new URLSearchParams(window.location.search).get("page");
     const pathname = window.location.pathname.replace(/\/+$/, "").toLowerCase();
-    const page = requestedPage || (pathname === "/admin" ? "admin" : null);
+    const directPage = pathname === "/admin" ? "admin" : pathname === "/bugbounty" ? "bugbounty" : null;
+    const page = requestedPage || directPage;
     const section = page && document.getElementById(page);
 
     if (section?.classList.contains("page")) {
@@ -259,6 +269,77 @@ setTheme(false);
 
 // BUG BOUNTY WORKSPACE
 
+function setBountyAccess(authenticated, message = "") {
+    const gate = document.getElementById("bountyAccessGate");
+    const content = document.getElementById("bountyProtectedContent");
+    gate.hidden = authenticated;
+    content.hidden = !authenticated;
+    document.getElementById("bountyLoginStatus").textContent = message;
+    if (authenticated) renderBountyTargets();
+}
+
+async function checkBountySession() {
+    const status = document.getElementById("bountyLoginStatus");
+    status.textContent = "Memeriksa sesi akses...";
+    try {
+        const response = await fetch("/api/bugbounty-auth", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+        const result = await response.json();
+        setBountyAccess(response.ok && result.authenticated === true,
+            response.ok ? "" : (result.error || "Masukkan password untuk melanjutkan."));
+    } catch {
+        setBountyAccess(false, "Layanan login tidak dapat dihubungi. Coba muat ulang halaman.");
+    }
+}
+
+document.getElementById("bountyLoginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = document.getElementById("bountyLoginButton");
+    const status = document.getElementById("bountyLoginStatus");
+    button.disabled = true;
+    status.textContent = "Memeriksa password...";
+
+    try {
+        const response = await fetch("/api/bugbounty-auth", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "login", password: document.getElementById("bountyPassword").value })
+        });
+        const result = await response.json();
+        if (!response.ok || result.authenticated !== true) {
+            status.textContent = result.error || "Password tidak diterima.";
+            return;
+        }
+        form.reset();
+        setBountyAccess(true);
+    } catch {
+        status.textContent = "Layanan login tidak dapat dihubungi. Coba lagi.";
+    } finally {
+        button.disabled = false;
+    }
+});
+
+document.getElementById("bountyLogout").addEventListener("click", async () => {
+    try {
+        await fetch("/api/bugbounty-auth", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "logout" })
+        });
+    } finally {
+        setBountyAccess(false, "Halaman dikunci. Masukkan password untuk membuka lagi.");
+        document.getElementById("bountyPassword").focus();
+    }
+});
+
 function loadBountyTargets() {
     try {
         const stored = JSON.parse(localStorage.getItem(BOUNTY_STORAGE_KEY) || "[]");
@@ -299,7 +380,208 @@ function normalizeBountyTarget(value) {
     if (!/^https?:$/.test(url.protocol) || url.username || url.password || !url.hostname) {
         throw new Error("Masukkan URL HTTP atau HTTPS yang valid.");
     }
+    const hostname = url.hostname;
+    const validHostname = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/i.test(hostname);
+    const validIPv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname);
+    const validIPv6 = /^\[[0-9a-f:.]+\]$/i.test(hostname);
+    if (!validHostname && !validIPv4 && !validIPv6) {
+        throw new Error("Nama host atau alamat IP target tidak valid.");
+    }
     return { origin: url.origin, hostname: url.hostname };
+}
+
+function bountyScopePaths(origin) {
+    const level = document.getElementById("bountyTestLevel").value;
+    if (level !== "advanced") return [];
+
+    const paths = document.getElementById("bountyPaths").value
+        .split(/\r?\n/)
+        .map(path => path.trim())
+        .filter(Boolean);
+    if (paths.length > 3) throw new Error("Maksimal tiga jalur tambahan.");
+
+    return paths.map(path => {
+        const url = new URL(path, origin);
+        if (!path.startsWith("/") || path.startsWith("//") || url.origin !== origin || url.search || url.hash) {
+            throw new Error("Masukkan jalur relatif dalam scope, misalnya /halaman-uji.");
+        }
+        return url.pathname;
+    });
+}
+
+function quoteShellArgument(value, shell) {
+    const text = String(value);
+    if (shell === "bash") return "'" + text.replace(/'/g, "'\\''") + "'";
+    return "'" + text.replace(/'/g, "''") + "'";
+}
+
+function bountyWordlistPath(id, label, shell) {
+    const path = document.getElementById(id).value.trim();
+    if (!path || path.length > 300 || !/^[A-Za-z0-9_./:\\ -]+$/.test(path)) {
+        throw new Error(`Isi path ${label} yang valid tanpa karakter khusus.`);
+    }
+    if (shell === "powershell" && !path.startsWith("/")) {
+        throw new Error(`Untuk PowerShell/WSL, gunakan path Linux absolut untuk ${label}, misalnya /mnt/c/Users/Nama/daftar.txt.`);
+    }
+    return quoteShellArgument(path, shell);
+}
+
+function buildBountyCommands(target) {
+    const tool = document.getElementById("bountyTool").value;
+    const level = document.getElementById("bountyTestLevel").value;
+    const shell = document.getElementById("bountyShell").value;
+    const wait = shell === "bash" ? "sleep 1" : "Start-Sleep -Seconds 1";
+    const joinWithDelay = lines => lines.join(`\n${wait}\n`);
+    const host = target.hostname;
+
+    if (tool === "http") {
+        const requests = [
+            { method: "HEAD", path: "/" },
+            { method: "GET", path: "/.well-known/security.txt" }
+        ];
+        if (level === "medium" || level === "advanced") {
+            requests.push(
+                { method: "GET", path: "/robots.txt" },
+                { method: "HEAD", path: "/sitemap.xml" },
+                { method: "OPTIONS", path: "/" }
+            );
+        }
+        if (level === "advanced") {
+            for (const path of bountyScopePaths(target.origin)) {
+                requests.push({ method: "HEAD", path });
+            }
+        }
+
+        const curl = shell === "bash" ? "curl" : "curl.exe";
+        const discardBody = shell === "bash" ? "/dev/null" : "NUL";
+        const lines = requests.map(({ method, path }) => {
+            const args = method === "HEAD"
+                ? "-I -sS"
+                : method === "OPTIONS"
+                    ? `-sS -X OPTIONS -D - -o ${discardBody}`
+                    : "-sS --max-filesize 262144";
+            return `${curl} ${args} --max-time 10 --max-redirs 0 ${quoteShellArgument(`${target.origin}${path}`, shell)}`;
+        });
+        return joinWithDelay(lines);
+    }
+
+    if (tool === "dig") {
+        const recordTypes = level === "light"
+            ? ["A"]
+            : level === "medium"
+                ? ["A", "AAAA", "MX", "NS", "TXT"]
+                : ["A", "AAAA", "MX", "NS", "TXT", "CAA", "SOA"];
+        return joinWithDelay(recordTypes.map(type => `dig +time=5 +tries=1 ${quoteShellArgument(host, shell)} ${type}`));
+    }
+
+    if (tool === "whois") return `whois ${quoteShellArgument(host, shell)}`;
+
+    if (tool === "amass") {
+        if (host.startsWith("[") || /^\d+(?:\.\d+){3}$/.test(host)) {
+            throw new Error("Amass memerlukan nama domain, bukan alamat IP.");
+        }
+        const prefix = shell === "powershell" ? "wsl " : "";
+        return `${prefix}amass enum -active -d ${quoteShellArgument(host, shell)}`;
+    }
+
+    if (["subfinder", "gau"].includes(tool)) {
+        if (host.startsWith("[") || /^\d+(?:\.\d+){3}$/.test(host)) {
+            throw new Error("Subfinder dan gau memerlukan nama domain, bukan alamat IP.");
+        }
+        const prefix = shell === "powershell" ? "wsl " : "";
+        if (tool === "subfinder") {
+            return `${prefix}subfinder -d ${quoteShellArgument(host, shell)} -silent`;
+        }
+        return `${prefix}gau ${quoteShellArgument(host, shell)}`;
+    }
+
+    if (tool === "whatweb") {
+        return `whatweb --aggression=1 ${quoteShellArgument(target.origin, shell)}`;
+    }
+
+    if (tool === "katana") {
+        const settings = level === "light"
+            ? { depth: 1, requestsPerMinute: 15, duration: "30s" }
+            : level === "medium"
+                ? { depth: 2, requestsPerMinute: 30, duration: "1m" }
+                : { depth: 3, requestsPerMinute: 60, duration: "2m" };
+        const prefix = shell === "powershell" ? "wsl " : "";
+        return `${prefix}katana -u ${quoteShellArgument(target.origin, shell)} -fs fqdn -d ${settings.depth} -c 1 -p 1 -rl 1 -rlm ${settings.requestsPerMinute} -ct ${settings.duration} -mrs 262144 -timeout 10`;
+    }
+
+    if (tool === "httpx") {
+        return `httpx -u ${quoteShellArgument(target.origin, shell)} -status-code -title -tech-detect -web-server -threads 1 -rate-limit 1 -timeout 10 -retries 0 -no-fallback-scheme -silent`;
+    }
+
+    if (tool === "nmap") {
+        if (level === "light") {
+            return `nmap -sV --version-light -p 80,443 -T2 --max-retries 1 --scan-delay 1s --host-timeout 2m ${quoteShellArgument(host, shell)}`;
+        }
+        const ports = level === "medium" ? 100 : 1000;
+        return `nmap -sV --version-light --top-ports ${ports} -T2 --max-retries 1 --scan-delay 1s --host-timeout 5m ${quoteShellArgument(host, shell)}`;
+    }
+
+    if (tool === "nuclei") {
+        return `nuclei -u ${quoteShellArgument(target.origin, shell)} -type http,ssl -tags misconfig,exposure,ssl -severity info,low -exclude-tags dos,fuzz,bruteforce,brute-force,intrusive -rl 1 -c 1 -bs 1 -timeout 10 -retries 0 -no-interactsh -disable-unsigned-templates -silent`;
+    }
+
+    if (tool === "sqlmap") {
+        let endpoint;
+        try {
+            endpoint = new URL(document.getElementById("bountySQLURL").value.trim());
+        } catch {
+            throw new Error("Isi URL endpoint uji yang memiliki parameter query.");
+        }
+        const parameter = document.getElementById("bountySQLParam").value.trim();
+        if (endpoint.origin !== target.origin || endpoint.username || endpoint.password ||
+            !/^[A-Za-z0-9_.-]{1,80}$/.test(parameter) || !endpoint.searchParams.has(parameter) || endpoint.hash) {
+            throw new Error("URL harus satu host target dengan parameter yang kamu pilih, misalnya ?id=1.");
+        }
+        return `sqlmap -u ${quoteShellArgument(endpoint.href, shell)} -p ${quoteShellArgument(parameter, shell)} --batch --risk=1 --level=1 --technique=BEU --threads=1 --delay=1 --timeout=10 --retries=0`;
+    }
+
+    if (tool === "testssl") {
+        return `testssl.sh --fast ${quoteShellArgument(`${host}:443`, shell)}`;
+    }
+
+    if (["ffuf", "feroxbuster", "x8"].includes(tool)) {
+        const wordlist = bountyWordlistPath("bountyWordlist", "wordlist", shell);
+        const seconds = level === "light" ? 30 : level === "medium" ? 60 : 120;
+        const prefix = shell === "powershell" ? "wsl " : "";
+        const timeout = `${prefix}timeout ${seconds}s`;
+        const url = quoteShellArgument(`${target.origin}/`, shell);
+
+        if (tool === "ffuf") {
+            return `${prefix}ffuf -w ${wordlist} -u ${quoteShellArgument(`${target.origin}/FUZZ`, shell)} -t 1 -rate 1 -maxtime ${seconds} -sa -noninteractive`;
+        }
+        if (tool === "feroxbuster") {
+            return `${timeout} feroxbuster -u ${url} -w ${wordlist} --threads 1 --rate-limit 1 --time-limit ${seconds}s --no-recursion`;
+        }
+        return `${timeout} x8 -u ${url} -w ${wordlist} -c 1 -d 1000 --timeout 10`;
+    }
+
+    if (tool === "arjun") {
+        const seconds = level === "light" ? 30 : level === "medium" ? 60 : 120;
+        const prefix = shell === "powershell" ? "wsl " : "";
+        return `${prefix}timeout ${seconds}s arjun -u ${quoteShellArgument(`${target.origin}/`, shell)} --stable`;
+    }
+
+    if (["puredns", "shuffledns"].includes(tool)) {
+        if (host.startsWith("[") || /^\d+(?:\.\d+){3}$/.test(host)) {
+            throw new Error("Enumerasi subdomain memerlukan domain, bukan alamat IP.");
+        }
+        const wordlist = bountyWordlistPath("bountyWordlist", "wordlist subdomain", shell);
+        const resolvers = bountyWordlistPath("bountyResolvers", "file resolver", shell);
+        const seconds = level === "light" ? 30 : level === "medium" ? 60 : 120;
+        const prefix = shell === "powershell" ? "wsl " : "";
+        const timeout = `${prefix}timeout ${seconds}s`;
+        if (tool === "puredns") {
+            return `${timeout} puredns bruteforce ${wordlist} ${quoteShellArgument(host, shell)} -r ${resolvers} --rate-limit 100`;
+        }
+        return `${timeout} shuffledns -d ${quoteShellArgument(host, shell)} -w ${wordlist} -r ${resolvers} -mode bruteforce -t 1 -retries 0`;
+    }
+
+    return "Pilih tool untuk membuat perintah.";
 }
 
 function renderBountyTargets(selectedId = "") {
@@ -323,6 +605,7 @@ function renderBountyTargets(selectedId = "") {
     const selected = bountyTargets.find(target => target.id === previousId) || bountyTargets[0];
     if (!selected) {
         document.getElementById("bountyTools").hidden = true;
+        document.getElementById("copyBountyCommands").disabled = true;
         document.getElementById("bountyScopeNote").textContent =
             "Tambahkan target dengan scope yang diizinkan untuk membuka alat bantu.";
         return;
@@ -331,6 +614,44 @@ function renderBountyTargets(selectedId = "") {
     select.value = selected.id;
     document.getElementById("bountyTools").hidden = false;
     document.getElementById("bountyScopeNote").textContent = `Scope: ${selected.scope}`;
+    const tool = document.getElementById("bountyTool").value;
+    document.getElementById("bountySQLFields").hidden = tool !== "sqlmap";
+    const wordlistTools = ["ffuf", "feroxbuster", "x8", "puredns", "shuffledns"];
+    const resolverTools = ["puredns", "shuffledns"];
+    document.getElementById("bountyWordlistGroup").hidden = !wordlistTools.includes(tool);
+    document.getElementById("bountyResolverGroup").hidden = !resolverTools.includes(tool);
+    document.getElementById("bountyLevelGroup").hidden = ![
+        "http", "dig", "katana", "nmap", "ffuf", "feroxbuster", "arjun", "x8", "puredns", "shuffledns"
+    ].includes(tool);
+    document.getElementById("bountyPathGroup").hidden = tool !== "http" ||
+        document.getElementById("bountyTestLevel").value !== "advanced";
+
+    const toolNotices = {
+        http: "Maksimal delapan permintaan HTTP baca, dengan jeda satu detik.",
+        dig: "Permintaan DNS terbatas dan baca-saja; level berat memeriksa tujuh tipe record.",
+        whois: "Satu pencarian informasi registrasi domain.",
+        amass: "Enumerasi aset aktif untuk satu domain. Pastikan program secara eksplisit mengizinkannya; hasil temuan belum tentu masuk scope.",
+        subfinder: "Enumerasi pasif dari sumber publik. Subdomain yang ditemukan belum tentu termasuk scope; jangan lanjutkan pengujian sebelum memeriksa daftar scope program.",
+        gau: "Mengambil URL yang sudah tercatat di arsip publik; hasil lama bisa berisi endpoint yang sudah tidak berlaku. Periksa scope sebelum menguji URL.",
+        whatweb: "Fingerprint ringan dengan satu target. Pastikan program mengizinkan pemeriksaan otomatis.",
+        katana: "Crawling aktif satu host dengan concurrency 1, maksimal 1 request/detik, 15–60 request/menit, depth 1–3, dan durasi maksimal 2 menit. Jalankan hanya jika crawling diizinkan.",
+        httpx: "Memeriksa satu URL untuk status HTTP, judul, teknologi, dan server; maksimal 1 request/detik, satu thread, dan tanpa fallback skema.",
+        nmap: "Port scan dapat dilarang oleh program. Level berat hanya memakai 1.000 TCP port umum dengan jeda dan percobaan terbatas.",
+        nuclei: "Template HTTP/TLS terbatas ke misconfig, exposure, dan ssl; severity info/low; maksimal 1 request/detik; tanpa OAST, fuzzing, atau template unsigned. Ini tetap mengirim request aktif dan perlu izin program.",
+        sqlmap: "Mengirim payload deteksi ke satu parameter. Hanya risk/level 1 dan teknik BEU; jangan jalankan jika program melarang payload.",
+        ffuf: "Fuzzing direktori satu host, concurrency 1 dan 1 request/detik; berhenti otomatis setelah 30–120 detik atau saat mendeteksi banyak 403/429. Gunakan wordlist kecil dan scope yang mengizinkan fuzzing.",
+        feroxbuster: "Discovery konten satu host, 1 thread, 1 request/detik, tanpa rekursi, dan batas 30–120 detik. Pastikan program mengizinkan fuzzing direktori.",
+        arjun: "Mencari nama parameter pada satu URL dengan mode stabil dan batas 30–120 detik. Hanya untuk URL yang program izinkan diuji.",
+        x8: "Mencari parameter pada satu URL, concurrency 1, jeda satu detik, dan batas 30–120 detik.",
+        puredns: "Enumerasi DNS aktif untuk domain target yang disimpan, dibatasi 100 query/detik dan 30–120 detik. Hasil subdomain bukan otomatis masuk scope.",
+        shuffledns: "Enumerasi DNS aktif untuk satu domain, satu worker, tanpa retry, dan batas 30–120 detik. Gunakan wordlist kecil; hasil subdomain bukan otomatis masuk scope.",
+        testssl: "Pemeriksaan konfigurasi TLS; gunakan hanya pada host HTTPS in-scope."
+    };
+    const linuxTools = ["dig", "whois", "amass", "subfinder", "gau", "whatweb", "katana", "testssl", "ffuf", "feroxbuster", "arjun", "x8", "puredns", "shuffledns"];
+    const platformNote = linuxTools.includes(tool) && document.getElementById("bountyShell").value === "powershell"
+        ? " Tool ini biasanya perlu dipasang di Kali/WSL atau tersedia di PATH."
+        : " Pastikan tool tersedia di terminal yang dipilih.";
+    document.getElementById("bountyToolNotice").textContent = `${toolNotices[tool] || ""}${platformNote}`;
 
     const dnsLink = document.getElementById("bountyDNSLink");
     dnsLink.href = `https://dns.google/query?name=${encodeURIComponent(selected.hostname)}&type=A`;
@@ -339,10 +660,15 @@ function renderBountyTargets(selectedId = "") {
     document.getElementById("bountyRobotsLink").href = `${selected.origin}/robots.txt`;
     document.getElementById("bountySecurityLink").href = `${selected.origin}/.well-known/security.txt`;
 
-    document.getElementById("bountyCommands").textContent = [
-        `curl.exe -I --max-time 10 --max-redirs 0 ${JSON.stringify(`${selected.origin}/`)}`,
-        `curl.exe -sS --max-time 10 --max-redirs 0 ${JSON.stringify(`${selected.origin}/.well-known/security.txt`)}`
-    ].join("\n");
+    const level = document.getElementById("bountyTestLevel").value;
+    document.getElementById("bountyPathGroup").hidden = tool !== "http" || level !== "advanced";
+    try {
+        document.getElementById("bountyCommands").textContent = buildBountyCommands(selected);
+        document.getElementById("copyBountyCommands").disabled = false;
+    } catch (error) {
+        document.getElementById("bountyCommands").textContent = error.message;
+        document.getElementById("copyBountyCommands").disabled = true;
+    }
 }
 
 document.getElementById("bountyTargetForm").addEventListener("submit", event => {
@@ -374,6 +700,18 @@ document.getElementById("bountyTargetSelect").addEventListener("change", event =
     renderBountyTargets(event.target.value);
 });
 
+for (const id of ["bountyTool", "bountyTestLevel", "bountyShell"]) {
+    document.getElementById(id).addEventListener("change", () => {
+        renderBountyTargets(document.getElementById("bountyTargetSelect").value);
+    });
+}
+
+for (const id of ["bountyPaths", "bountySQLURL", "bountySQLParam", "bountyWordlist", "bountyResolvers"]) {
+    document.getElementById(id).addEventListener("input", () => {
+        renderBountyTargets(document.getElementById("bountyTargetSelect").value);
+    });
+}
+
 document.getElementById("bountyTargetList").addEventListener("click", async event => {
     const button = event.target.closest("[data-bounty-remove]");
     if (!button) return;
@@ -401,8 +739,6 @@ document.getElementById("copyBountyCommands").addEventListener("click", async ()
         notify("Clipboard tidak tersedia. Salin perintah dari kotak teks.");
     }
 });
-
-renderBountyTargets();
 
 // DATE
 

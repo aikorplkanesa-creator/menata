@@ -12,6 +12,7 @@ Fitur blokir sekarang berjalan di server Vercel. Daftar blokir disimpan di Redis
 3. Di **Project Settings → Environment Variables**, tambahkan:
    - `ADMIN_PIN` — PIN awal admin.
    - `ADMIN_SESSION_SECRET` — rahasia acak minimal 32 karakter.
+   - `BUGBOUNTY_PASSWORD` — password khusus minimal 12 karakter untuk membuka `/Bugbounty` (gunakan password berbeda dari PIN admin).
 4. Pilih environment Production (dan Preview/Development jika dipakai), lalu deploy ulang.
 
 Kamu bisa membuat nilai acak untuk `ADMIN_SESSION_SECRET` di terminal yang punya Node.js:
@@ -24,6 +25,6 @@ PIN dapat diganti dari panel admin. PIN baru disimpan sebagai hash di Redis.
 
 ## Menjalankan lokal
 
-Gunakan `vercel dev` agar fungsi API dan middleware ikut berjalan. Masukkan variabel Redis, `ADMIN_PIN`, dan `ADMIN_SESSION_SECRET` ke `.env.local` atau tarik environment Development dari Vercel. Jangan commit `.env.local`.
+Gunakan `vercel dev` agar fungsi API dan middleware ikut berjalan. Masukkan variabel Redis, `ADMIN_PIN`, `ADMIN_SESSION_SECRET`, dan `BUGBOUNTY_PASSWORD` ke `.env.local` atau tarik environment Development dari Vercel. Jangan commit `.env.local`.
 
 Blokir sementara menerima durasi dalam menit, jam, atau hari, minimal 1 menit sampai maksimal 10 tahun. Blokir permanen aktif sampai admin mencabutnya. Middleware memeriksa IP pada setiap request sebelum halaman atau aset dikirim.
