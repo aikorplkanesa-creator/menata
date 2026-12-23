@@ -8,6 +8,7 @@ import {
 import { promisify } from "node:util";
 import { redisCommand, redisIsConfigured } from "../lib/redis.js";
 import { normalizeIP } from "../lib/ip.js";
+import { createTemporaryAutoBan } from "../lib/auto-ban.js";
 
 const scrypt = promisify(scryptCallback);
 const BAN_HASH = "pkl:ip-bans";
@@ -16,6 +17,10 @@ const VISITOR_WINDOW_MS = 15 * 60 * 1000;
 const PIN_HASH = "pkl:admin-pin";
 const SESSION_SECONDS = 8 * 60 * 60;
 const MAX_TEMP_BAN_MS = 10 * 365 * 24 * 60 * 60 * 1000;
+const ADMIN_REQUEST_WINDOW_SECONDS = 60;
+const ADMIN_REQUEST_LIMIT = 60;
+const LOGIN_AUTO_BAN_MS = 10 * 60 * 1000;
+const ADMIN_RATE_BAN_MS = 15 * 60 * 1000;
 
 function send(res, status, data) {
     res.statusCode = status;
@@ -106,6 +111,17 @@ async function savePin(pin) {
     await redisCommand("SET", PIN_HASH, `${salt}:${hash.toString("hex")}`);
 }
 
+async function adminRequestLimitExceeded(ip) {
+    if (!ip || ip === "unknown") return false;
+
+    const key = `pkl:admin:requests:${ip}`;
+    const count = Number(await redisCommand("INCR", key));
+    if (count === 1) {
+        await redisCommand("EXPIRE", key, String(ADMIN_REQUEST_WINDOW_SECONDS));
+    }
+    return count > ADMIN_REQUEST_LIMIT;
+}
+
 function recordsFromHash(result) {
     const values = Array.isArray(result)
         ? Object.fromEntries(Array.from({ length: Math.floor(result.length / 2) }, (_, index) => [
@@ -192,12 +208,18 @@ export default async function handler(req, res) {
     const action = req.method === "GET" ? "list" : body.action;
 
     try {
+        const ip = clientIP(req);
+        if ((req.method === "GET" || req.method === "POST") && await adminRequestLimitExceeded(ip)) {
+            await createTemporaryAutoBan(ip, "Permintaan berlebihan ke panel admin", ADMIN_RATE_BAN_MS);
+            return send(res, 429, { error: "Terlalu banyak permintaan ke panel admin. IP diblokir sementara selama 15 menit." });
+        }
+
         if (req.method === "POST" && action === "login") {
-            const ip = clientIP(req);
             const attemptKey = `pkl:admin:login:${ip}`;
             const attempts = Number(await redisCommand("INCR", attemptKey));
             if (attempts === 1) await redisCommand("EXPIRE", attemptKey, 600);
             if (attempts > 10) {
+                await createTemporaryAutoBan(ip, "Terlalu banyak percobaan login admin", LOGIN_AUTO_BAN_MS);
                 return send(res, 429, { error: "Terlalu banyak percobaan. Coba lagi dalam 10 menit." });
             }
 

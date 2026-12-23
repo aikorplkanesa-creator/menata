@@ -213,6 +213,12 @@ document.querySelectorAll(".nav-item[data-page]").forEach(button => {
     });
 });
 
+document.querySelectorAll("[data-page-link]").forEach(button => {
+    button.addEventListener("click", () => {
+        showPage(button.dataset.pageLink);
+    });
+});
+
 document.getElementById("menuToggle").addEventListener("click", () => {
     toggleSidebar();
 });
@@ -245,7 +251,7 @@ function toggleTheme() {
 document.getElementById("themeButton").addEventListener("click", toggleTheme);
 document.getElementById("topTheme").addEventListener("click", toggleTheme);
 
-setTheme(localStorage.getItem("pkl_theme") === "dark");
+setTheme(false);
 
 // DATE
 
