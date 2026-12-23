@@ -278,6 +278,16 @@ body.sidebar-open {
     margin-bottom: 28px;
 }
 
+.welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.welcome-actions button {
+    white-space: nowrap;
+}
+
 .eyebrow {
     color: var(--primary);
     font-size: 11px;
@@ -935,7 +945,12 @@ body.confirmation-open {
         font-size: 22px;
     }
 
-    .welcome .primary-btn {
+    .welcome-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .welcome-actions button {
         width: 100%;
     }
 

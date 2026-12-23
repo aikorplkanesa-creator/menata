@@ -87,9 +87,14 @@
                             <h1>Selamat datang!</h1>
                             <p>Kelola keuangan dan aktivitas PKL kamu di sini.</p>
                         </div>
-                        <button class="primary-btn" onclick="showPage('transaksi')">
-                            + Tambah Pengeluaran
-                        </button>
+                        <div class="welcome-actions">
+                            <button class="primary-btn" type="button" onclick="showPage('transaksi')">
+                                + Tambah Pengeluaran
+                            </button>
+                            <button class="secondary-btn" type="button" onclick="showPage('anggaran')">
+                                + Tambah Anggaran
+                            </button>
+                        </div>
                     </div>
 
                     <div class="stats-grid">
@@ -662,8 +667,8 @@
 
     <div class="confirmation-overlay" id="confirmationDialog" hidden>
         <div class="confirmation-backdrop" data-close-confirmation></div>
-        <section class="confirmation-card" role="alertdialog" aria-modal="true"
-            aria-labelledby="confirmationTitle" aria-describedby="confirmationMessage" tabindex="-1">
+        <section class="confirmation-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmationTitle"
+            aria-describedby="confirmationMessage" tabindex="-1">
             <h2 id="confirmationTitle">Konfirmasi</h2>
             <p id="confirmationMessage"></p>
             <div class="confirmation-actions">
